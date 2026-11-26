@@ -10,7 +10,10 @@ import { Requests } from '../pages/Requests';
 import { Chat } from '../pages/Chat';
 import { Sessions } from '../pages/Sessions';
 import { NotFound } from '../pages/NotFound';
-import { ProtectedRoute } from './ProtectedRoute';
+import { AdminDashboard } from '../pages/admin/AdminDashboard';
+import { AdminUsers } from '../pages/admin/AdminUsers';
+import { AdminSkills } from '../pages/admin/AdminSkills';
+import { ProtectedRoute, AdminRoute } from './ProtectedRoute';
 import { Navbar } from '../components/layout/Navbar';
 
 export const AppRouter = () => {
@@ -32,6 +35,13 @@ export const AppRouter = () => {
           <Route path="/chat/:id" element={<Chat />} />
           <Route path="/profile/edit" element={<EditProfile />} />
           <Route path="/profile/:userId" element={<Profile />} />
+        </Route>
+
+        {/* Admin Routes */}
+        <Route element={<AdminRoute />}>
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/users" element={<AdminUsers />} />
+          <Route path="/admin/skills" element={<AdminSkills />} />
         </Route>
 
         {/* 404 Route */}

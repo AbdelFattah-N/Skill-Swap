@@ -101,18 +101,25 @@ export const Navbar = () => {
               My Profile
             </Link>
             {isAdmin && (
-              <span
+              <Link
+                to="/admin"
                 style={{
                   backgroundColor: '#fee2e2',
                   color: '#991b1b',
-                  fontSize: '0.75rem',
-                  fontWeight: '600',
-                  padding: '2px 8px',
-                  borderRadius: '4px',
+                  fontSize: '0.8rem',
+                  fontWeight: '700',
+                  padding: '3px 10px',
+                  borderRadius: '6px',
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  border: '1px solid #fecaca',
                 }}
+                title="Go to Admin Portal"
               >
-                Admin
-              </span>
+                👑 Admin Portal
+              </Link>
             )}
           </div>
         )}

@@ -1,0 +1,429 @@
+const User = require('../models/User');
+const Skill = require('../models/Skill');
+const ExchangeRequest = require('../models/ExchangeRequest');
+const Session = require('../models/Session');
+
+// @desc    Get aggregated platform statistics
+// @route   GET /api/admin/stats
+// @access  Private/Admin
+const getAdminStats = async (req, res, next) => {
+  try {
+    const [totalUsers, activeUsers, totalExchangeRequests, pendingRequests, completedSessions] =
+      await Promise.all([
+        User.countDocuments(),
+        User.countDocuments({ isActive: true }),
+        ExchangeRequest.countDocuments(),
+        ExchangeRequest.countDocuments({ status: 'pending' }),
+        Session.countDocuments({ status: 'completed' }),
+      ]);
+
+    // Top 5 popular skills from skillsOffered
+    const popularSkills = await User.aggregate([
+      { $unwind: '$skillsOffered' },
+      {
+        $group: {
+          _id: '$skillsOffered.skill',
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { count: -1 } },
+      { $limit: 5 },
+      {
+        $lookup: {
+          from: 'skills',
+          localField: '_id',
+          foreignField: '_id',
+          as: 'skill',
+        },
+      },
+      { $unwind: '$skill' },
+      {
+        $project: {
+          _id: 0,
+          skill: {
+            _id: '$skill._id',
+            name: '$skill.name',
+            category: '$skill.category',
+          },
+          count: 1,
+        },
+      },
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        totalUsers,
+        activeUsers,
+        totalExchangeRequests,
+        pendingRequests,
+        completedSessions,
+        popularSkills,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get all users with search, filter, and pagination
+// @route   GET /api/admin/users
+// @access  Private/Admin
+const getAllUsers = async (req, res, next) => {
+  try {
+    const { page = 1, limit = 20, search = '', isActive } = req.query;
+
+    const query = {};
+
+    if (search) {
+      query.$or = [
+        { name: { $regex: search.trim(), $options: 'i' } },
+        { email: { $regex: search.trim(), $options: 'i' } },
+      ];
+    }
+
+    if (isActive !== undefined && isActive !== '') {
+      query.isActive = isActive === 'true';
+    }
+
+    const pageNum = parseInt(page, 10) || 1;
+    const limitNum = parseInt(limit, 10) || 20;
+    const skip = (pageNum - 1) * limitNum;
+
+    const [total, users] = await Promise.all([
+      User.countDocuments(query),
+      User.find(query)
+        .select('-passwordHash')
+        .populate('skillsOffered.skill', 'name category')
+        .populate('skillsWanted.skill', 'name category')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limitNum),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        users,
+        pagination: {
+          page: pageNum,
+          limit: limitNum,
+          total,
+          totalPages: Math.ceil(total / limitNum) || 1,
+        },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get single user details by ID
+// @route   GET /api/admin/users/:id
+// @access  Private/Admin
+const getUserById = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.params.id)
+      .select('-passwordHash')
+      .populate('skillsOffered.skill', 'name category')
+      .populate('skillsWanted.skill', 'name category');
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: user,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Deactivate a user account
+// @route   PATCH /api/admin/users/:id/deactivate
+// @access  Private/Admin
+const deactivateUser = async (req, res, next) => {
+  try {
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { isActive: false },
+      { new: true }
+    ).select('-passwordHash');
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'User account deactivated successfully',
+      data: user,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Activate a user account
+// @route   PATCH /api/admin/users/:id/activate
+// @access  Private/Admin
+const activateUser = async (req, res, next) => {
+  try {
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { isActive: true },
+      { new: true }
+    ).select('-passwordHash');
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'User account activated successfully',
+      data: user,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Change user role (user/admin)
+// @route   PATCH /api/admin/users/:id/role
+// @access  Private/Admin
+const changeUserRole = async (req, res, next) => {
+  try {
+    const { role } = req.body;
+
+    if (!role || !['user', 'admin'].includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid role. Role must be either 'user' or 'admin'",
+      });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { role },
+      { new: true }
+    ).select('-passwordHash');
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `User role updated to ${role} successfully`,
+      data: user,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    List all skills with usage counts
+// @route   GET /api/admin/skills
+// @access  Private/Admin
+const getAdminSkills = async (req, res, next) => {
+  try {
+    const skills = await Skill.find().sort({ category: 1, name: 1 });
+
+    // Aggregate usage across users
+    const offeredCounts = await User.aggregate([
+      { $unwind: '$skillsOffered' },
+      { $group: { _id: '$skillsOffered.skill', count: { $sum: 1 } } },
+    ]);
+
+    const wantedCounts = await User.aggregate([
+      { $unwind: '$skillsWanted' },
+      { $group: { _id: '$skillsWanted.skill', count: { $sum: 1 } } },
+    ]);
+
+    const usageMap = {};
+    offeredCounts.forEach((c) => {
+      if (c._id) {
+        usageMap[c._id.toString()] = (usageMap[c._id.toString()] || 0) + c.count;
+      }
+    });
+
+    wantedCounts.forEach((c) => {
+      if (c._id) {
+        usageMap[c._id.toString()] = (usageMap[c._id.toString()] || 0) + c.count;
+      }
+    });
+
+    const enrichedSkills = skills.map((s) => ({
+      ...s.toObject(),
+      usageCount: usageMap[s._id.toString()] || 0,
+    }));
+
+    res.status(200).json({
+      success: true,
+      count: enrichedSkills.length,
+      data: enrichedSkills,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Create a new skill
+// @route   POST /api/admin/skills
+// @access  Private/Admin
+const createSkill = async (req, res, next) => {
+  try {
+    const { name, category, description } = req.body;
+
+    if (!name || !category) {
+      return res.status(400).json({
+        success: false,
+        message: 'Skill name and category are required',
+      });
+    }
+
+    // Check case-insensitive duplicate
+    const existing = await Skill.findOne({
+      name: { $regex: new RegExp(`^${name.trim()}$`, 'i') },
+    });
+
+    if (existing) {
+      return res.status(409).json({
+        success: false,
+        message: `A skill named '${name.trim()}' already exists`,
+      });
+    }
+
+    const skill = await Skill.create({
+      name: name.trim(),
+      category: category.trim(),
+      description: description ? description.trim() : '',
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Skill created successfully',
+      data: skill,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Update a skill
+// @route   PUT /api/admin/skills/:id
+// @access  Private/Admin
+const updateSkill = async (req, res, next) => {
+  try {
+    const { name, category, description } = req.body;
+
+    const skill = await Skill.findById(req.params.id);
+    if (!skill) {
+      return res.status(404).json({
+        success: false,
+        message: 'Skill not found',
+      });
+    }
+
+    if (name) {
+      const existing = await Skill.findOne({
+        _id: { $ne: req.params.id },
+        name: { $regex: new RegExp(`^${name.trim()}$`, 'i') },
+      });
+      if (existing) {
+        return res.status(409).json({
+          success: false,
+          message: `Another skill named '${name.trim()}' already exists`,
+        });
+      }
+      skill.name = name.trim();
+    }
+
+    if (category) {
+      skill.category = category.trim();
+    }
+
+    if (description !== undefined) {
+      skill.description = description.trim();
+    }
+
+    await skill.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Skill updated successfully',
+      data: skill,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Delete a skill (block if used by any user profile)
+// @route   DELETE /api/admin/skills/:id
+// @access  Private/Admin
+const deleteSkill = async (req, res, next) => {
+  try {
+    const skillId = req.params.id;
+
+    const skill = await Skill.findById(skillId);
+    if (!skill) {
+      return res.status(404).json({
+        success: false,
+        message: 'Skill not found',
+      });
+    }
+
+    // Gate: Check if in active user profiles
+    const inUseCount = await User.countDocuments({
+      $or: [
+        { 'skillsOffered.skill': skillId },
+        { 'skillsWanted.skill': skillId },
+      ],
+    });
+
+    if (inUseCount > 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot delete skill '${skill.name}' because it is in use by ${inUseCount} user profile(s).`,
+      });
+    }
+
+    await Skill.findByIdAndDelete(skillId);
+
+    res.status(200).json({
+      success: true,
+      message: `Skill '${skill.name}' deleted successfully`,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = {
+  getAdminStats,
+  getAllUsers,
+  getUserById,
+  deactivateUser,
+  activateUser,
+  changeUserRole,
+  getAdminSkills,
+  createSkill,
+  updateSkill,
+  deleteSkill,
+};
