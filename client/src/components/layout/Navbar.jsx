@@ -27,7 +27,7 @@ export const Navbar = () => {
         zIndex: 50,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '32px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '28px' }}>
         <Link
           to="/"
           style={{
@@ -46,7 +46,7 @@ export const Navbar = () => {
         {isAuthenticated && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
             <Link
-              to="/"
+              to="/matches"
               style={{
                 fontSize: '0.95rem',
                 fontWeight: '500',
@@ -54,7 +54,18 @@ export const Navbar = () => {
                 textDecoration: 'none',
               }}
             >
-              Dashboard
+              Browse Matches
+            </Link>
+            <Link
+              to="/requests"
+              style={{
+                fontSize: '0.95rem',
+                fontWeight: '500',
+                color: '#4b5563',
+                textDecoration: 'none',
+              }}
+            >
+              Requests
             </Link>
             <Link
               to={`/profile/${user?._id}`}

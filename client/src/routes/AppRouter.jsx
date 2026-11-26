@@ -5,6 +5,8 @@ import { Register } from '../pages/Register';
 import { Home } from '../pages/Home';
 import { Profile } from '../pages/Profile';
 import { EditProfile } from '../pages/EditProfile';
+import { Matches } from '../pages/Matches';
+import { Requests } from '../pages/Requests';
 import { NotFound } from '../pages/NotFound';
 import { ProtectedRoute } from './ProtectedRoute';
 import { Navbar } from '../components/layout/Navbar';
@@ -21,6 +23,8 @@ export const AppRouter = () => {
         {/* Protected Routes */}
         <Route element={<ProtectedRoute />}>
           <Route path="/" element={<Home />} />
+          <Route path="/matches" element={<Matches />} />
+          <Route path="/requests" element={<Requests />} />
           <Route path="/profile/edit" element={<EditProfile />} />
           <Route path="/profile/:userId" element={<Profile />} />
         </Route>

@@ -66,6 +66,8 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/skills', require('./routes/skillRoutes'));
 app.use('/api/users', require('./routes/userRoutes'));
+app.use('/api/matches', require('./routes/matchRoutes'));
+app.use('/api/requests', require('./routes/requestRoutes'));
 
 // 404 & Error Handler
 app.use(notFound);
