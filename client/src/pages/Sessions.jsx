@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useSocket } from '../context/SocketContext';
 import { SessionCard } from '../components/session/SessionCard';
 import { BookSessionModal } from '../components/session/BookSessionModal';
+import { ReviewForm } from '../components/review/ReviewForm';
 import { Spinner, Toast, Button } from '../components/common';
 
 export const Sessions = () => {
@@ -15,7 +16,22 @@ export const Sessions = () => {
   const [acceptedExchanges, setAcceptedExchanges] = useState([]);
   const [loading, setLoading] = useState(true);
   const [bookModalOpen, setBookModalOpen] = useState(false);
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [selectedSessionForReview, setSelectedSessionForReview] = useState(null);
+  const [myReviews, setMyReviews] = useState([]);
   const [toast, setToast] = useState(null);
+
+  // Fetch reviews authored by current user (to know which sessions are reviewed)
+  const fetchMyReviews = async () => {
+    try {
+      const res = await axiosInstance.get('/reviews/my');
+      if (res.data?.success) {
+        setMyReviews(res.data.data);
+      }
+    } catch (err) {
+      console.error('Failed to load user reviews:', err);
+    }
+  };
 
   // 1. Fetch sessions
   const fetchSessions = async () => {
@@ -69,6 +85,9 @@ export const Sessions = () => {
   useEffect(() => {
     fetchSessions();
     fetchAcceptedExchanges();
+    if (activeTab === 'past') {
+      fetchMyReviews();
+    }
   }, [activeTab]);
 
   // 3. Real-time updates via Socket
@@ -211,14 +230,25 @@ export const Sessions = () => {
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {sessions.map((session) => (
-            <SessionCard
-              key={session._id}
-              session={session}
-              currentUserId={user?._id}
-              onAction={handleAction}
-            />
-          ))}
+          {sessions.map((session) => {
+            const userReview = myReviews.find(
+              (r) => (r.session?._id || r.session)?.toString() === session._id?.toString()
+            );
+
+            return (
+              <SessionCard
+                key={session._id}
+                session={session}
+                currentUserId={user?._id}
+                onAction={handleAction}
+                onReviewClick={(sess) => {
+                  setSelectedSessionForReview(sess);
+                  setReviewModalOpen(true);
+                }}
+                userReview={userReview}
+              />
+            );
+          })}
         </div>
       )}
 
@@ -230,6 +260,25 @@ export const Sessions = () => {
         onBookingSuccess={() => {
           fetchSessions();
           setToast({ message: 'Session booked successfully!', type: 'success' });
+        }}
+      />
+
+      {/* Review Modal */}
+      <ReviewForm
+        isOpen={reviewModalOpen}
+        onClose={() => {
+          setReviewModalOpen(false);
+          setSelectedSessionForReview(null);
+        }}
+        session={selectedSessionForReview}
+        currentUserId={user?._id}
+        onReviewSubmitted={() => {
+          fetchMyReviews();
+          fetchSessions();
+          setToast({
+            message: 'Review submitted successfully! Thank you for your feedback.',
+            type: 'success',
+          });
         }}
       />
 

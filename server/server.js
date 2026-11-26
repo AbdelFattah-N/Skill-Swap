@@ -79,6 +79,7 @@ app.use('/api/requests', require('./routes/requestRoutes'));
 app.use('/api/conversations', require('./routes/conversationRoutes'));
 app.use('/api/messages', require('./routes/messageRoutes'));
 app.use('/api/sessions', require('./routes/sessionRoutes'));
+app.use('/api/reviews', require('./routes/reviewRoutes'));
 
 // 404 & Error Handler
 app.use(notFound);

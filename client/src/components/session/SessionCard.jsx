@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '../common';
 import { SessionStatusBadge } from './SessionStatusBadge';
 
-export const SessionCard = ({ session, currentUserId, onAction }) => {
+export const SessionCard = ({ session, currentUserId, onAction, onReviewClick, userReview }) => {
   const isTeacher = (session.teacher?._id || session.teacher).toString() === currentUserId?.toString();
   const isLearner = (session.learner?._id || session.learner).toString() === currentUserId?.toString();
   const partner = isTeacher ? session.learner : session.teacher;
@@ -155,11 +155,47 @@ export const SessionCard = ({ session, currentUserId, onAction }) => {
           </Button>
         )}
 
-        {/* Unlocked for reviews */}
+        {/* Unlocked for reviews in Phase 6 */}
         {session.status === 'completed' && (
-          <span style={{ fontSize: '0.85rem', color: '#4338ca', fontWeight: 600 }}>
-            ✓ Session Completed! (Reviews unlock in Phase 6)
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ fontSize: '0.85rem', color: '#16a34a', fontWeight: 600 }}>
+              ✓ Completed
+            </span>
+            {userReview ? (
+              <span
+                style={{
+                  backgroundColor: '#fef3c7',
+                  color: '#b45309',
+                  padding: '4px 10px',
+                  borderRadius: '6px',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                }}
+              >
+                ★ Reviewed ({userReview.rating}/5)
+              </span>
+            ) : (
+              onReviewClick && (
+                <Button
+                  variant="primary"
+                  onClick={() => onReviewClick(session)}
+                  style={{
+                    backgroundColor: '#f59e0b',
+                    borderColor: '#f59e0b',
+                    color: '#ffffff',
+                    padding: '6px 14px',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  ⭐ Leave Review
+                </Button>
+              )
+            )}
+          </div>
         )}
       </div>
     </div>

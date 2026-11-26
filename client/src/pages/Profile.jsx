@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import axiosInstance from '../api/axiosInstance';
 import { useAuth } from '../hooks/useAuth';
 import { Spinner, Button, SkillLevelBadge } from '../components/common';
+import { ReviewList, StarRating } from '../components/review';
 
 export const Profile = () => {
   const { userId } = useParams();
@@ -99,6 +100,13 @@ export const Profile = () => {
                   ✉️ {profileUser.email}
                 </p>
               )}
+              {/* Rating Summary */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
+                <StarRating rating={profileUser.avgRating || 0} readOnly size={16} showNumber />
+                <span style={{ fontSize: '0.8rem', color: '#6b7280' }}>
+                  ({profileUser.totalReviews || 0} {profileUser.totalReviews === 1 ? 'review' : 'reviews'})
+                </span>
+              </div>
             </div>
           </div>
 
@@ -108,9 +116,9 @@ export const Profile = () => {
                 <Button variant="primary">Edit Profile</Button>
               </Link>
             ) : (
-              <Button variant="primary" onClick={() => alert('Exchange requests unlock in Phase 3!')}>
-                Request Skill Swap
-              </Button>
+              <Link to="/matches" style={{ textDecoration: 'none' }}>
+                <Button variant="primary">Find Compatible Matches</Button>
+              </Link>
             )}
           </div>
         </div>
@@ -264,6 +272,9 @@ export const Profile = () => {
           )}
         </div>
       </div>
+
+      {/* Reviews & Feedback Section */}
+      <ReviewList userId={profileUser._id} />
     </div>
   );
 };
