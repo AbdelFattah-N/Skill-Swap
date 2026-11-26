@@ -15,10 +15,11 @@ import { AdminUsers } from '../pages/admin/AdminUsers';
 import { AdminSkills } from '../pages/admin/AdminSkills';
 import { ProtectedRoute, AdminRoute } from './ProtectedRoute';
 import { Navbar } from '../components/layout/Navbar';
+import { ErrorBoundary } from '../components/common';
 
 export const AppRouter = () => {
   return (
-    <>
+    <ErrorBoundary>
       <Navbar />
       <Routes>
         {/* Public Routes */}
@@ -48,6 +49,6 @@ export const AppRouter = () => {
         <Route path="/404" element={<NotFound />} />
         <Route path="*" element={<Navigate to="/404" replace />} />
       </Routes>
-    </>
+    </ErrorBoundary>
   );
 };

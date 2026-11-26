@@ -5,7 +5,7 @@ import { useSocket } from '../context/SocketContext';
 import { SessionCard } from '../components/session/SessionCard';
 import { BookSessionModal } from '../components/session/BookSessionModal';
 import { ReviewForm } from '../components/review/ReviewForm';
-import { Spinner, Toast, Button } from '../components/common';
+import { Spinner, Toast, Button, CardSkeleton } from '../components/common';
 
 export const Sessions = () => {
   const { user } = useAuth();
@@ -196,8 +196,9 @@ export const Sessions = () => {
 
       {/* List */}
       {loading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '200px' }}>
-          <Spinner size={36} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <CardSkeleton />
+          <CardSkeleton />
         </div>
       ) : sessions.length === 0 ? (
         <div

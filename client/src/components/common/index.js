@@ -4,3 +4,5 @@ export { Spinner } from './Spinner';
 export { Modal } from './Modal';
 export { Toast } from './Toast';
 export { SkillLevelBadge } from './SkillLevelBadge';
+export { Skeleton, CardSkeleton } from './Skeleton';
+export { ErrorBoundary } from './ErrorBoundary';

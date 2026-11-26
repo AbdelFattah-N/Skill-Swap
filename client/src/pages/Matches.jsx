@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axiosInstance from '../api/axiosInstance';
 import { MatchCard } from '../components/match/MatchCard';
-import { Spinner, Toast, Button } from '../components/common';
+import { Spinner, Toast, Button, CardSkeleton } from '../components/common';
 import { Link } from 'react-router-dom';
 
 export const Matches = () => {
@@ -146,8 +146,10 @@ export const Matches = () => {
 
       {/* Main Content Area */}
       {loading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '300px' }}>
-          <Spinner size={36} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <CardSkeleton />
+          <CardSkeleton />
+          <CardSkeleton />
         </div>
       ) : error ? (
         <div style={{ backgroundColor: '#fef2f2', color: '#b91c1c', padding: '16px', borderRadius: '8px', textAlign: 'center' }}>
