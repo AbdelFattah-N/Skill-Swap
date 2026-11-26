@@ -1,3 +1,4 @@
+const http = require('http');
 const express = require('express');
 const dotenv = require('dotenv');
 const cors = require('cors');
@@ -5,6 +6,7 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const connectDB = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
+const initSocket = require('./socket');
 
 // Load environment variables
 dotenv.config();
@@ -13,12 +15,18 @@ dotenv.config();
 connectDB();
 
 const app = express();
+const server = http.createServer(app);
+
+// Cross-Origin Resource Sharing
+const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+
+// Initialize Socket.io with HTTP server
+const io = initSocket(server, clientUrl);
+app.set('io', io);
 
 // Security middleware
 app.use(helmet());
 
-// Cross-Origin Resource Sharing
-const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
 app.use(
   cors({
     origin: clientUrl,
@@ -68,6 +76,8 @@ app.use('/api/skills', require('./routes/skillRoutes'));
 app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/matches', require('./routes/matchRoutes'));
 app.use('/api/requests', require('./routes/requestRoutes'));
+app.use('/api/conversations', require('./routes/conversationRoutes'));
+app.use('/api/messages', require('./routes/messageRoutes'));
 
 // 404 & Error Handler
 app.use(notFound);
@@ -75,8 +85,8 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-const server = app.listen(PORT, () => {
+server.listen(PORT, () => {
   console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
 });
 
-module.exports = { app, server };
+module.exports = { app, server, io };
