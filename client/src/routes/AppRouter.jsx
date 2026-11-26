@@ -8,6 +8,7 @@ import { EditProfile } from '../pages/EditProfile';
 import { Matches } from '../pages/Matches';
 import { Requests } from '../pages/Requests';
 import { Chat } from '../pages/Chat';
+import { Sessions } from '../pages/Sessions';
 import { NotFound } from '../pages/NotFound';
 import { ProtectedRoute } from './ProtectedRoute';
 import { Navbar } from '../components/layout/Navbar';
@@ -26,6 +27,7 @@ export const AppRouter = () => {
           <Route path="/" element={<Home />} />
           <Route path="/matches" element={<Matches />} />
           <Route path="/requests" element={<Requests />} />
+          <Route path="/sessions" element={<Sessions />} />
           <Route path="/chat" element={<Chat />} />
           <Route path="/chat/:id" element={<Chat />} />
           <Route path="/profile/edit" element={<EditProfile />} />

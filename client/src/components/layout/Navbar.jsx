@@ -68,6 +68,17 @@ export const Navbar = () => {
               Requests
             </Link>
             <Link
+              to="/sessions"
+              style={{
+                fontSize: '0.95rem',
+                fontWeight: '500',
+                color: '#4b5563',
+                textDecoration: 'none',
+              }}
+            >
+              Sessions
+            </Link>
+            <Link
               to="/chat"
               style={{
                 fontSize: '0.95rem',
