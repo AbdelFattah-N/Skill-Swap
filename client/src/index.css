@@ -98,12 +98,18 @@
 html, body {
   margin: 0;
   padding: 0;
+  overflow-x: hidden;
   font-family: var(--font-sans);
   background-color: var(--color-gray-50);
   color: var(--color-gray-900);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 button, input, select, textarea {

@@ -6,6 +6,9 @@ const cookieParser = require('cookie-parser');
 const mongoSanitize = require('express-mongo-sanitize');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+const swaggerUi = require('swagger-ui-express');
+const fs = require('fs');
+const path = require('path');
 const env = require('./config/env');
 const connectDB = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
@@ -26,7 +29,11 @@ const io = initSocket(server, corsOrigin);
 app.set('io', io);
 
 // Security middleware
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+  })
+);
 
 app.use(
   cors({
@@ -78,6 +85,13 @@ app.get('/api/health', (req, res) => {
     db: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
   });
 });
+
+// OpenAPI / Swagger Docs
+const openapiPath = path.join(__dirname, '..', 'docs', 'openapi.json');
+if (fs.existsSync(openapiPath)) {
+  const openapiSpec = JSON.parse(fs.readFileSync(openapiPath, 'utf8'));
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapiSpec));
+}
 
 // Versioned API v1 Routes (CSRF header check on state-changing requests)
 app.use('/api/v1', csrfProtect);
