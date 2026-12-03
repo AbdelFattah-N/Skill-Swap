@@ -2,6 +2,9 @@ const express = require('express');
 const { body, param } = require('express-validator');
 const {
   getAdminStats,
+  getUsersOverTime,
+  getSessionsByStatus,
+  getSkillsByCategory,
   getAllUsers,
   getUserById,
   deactivateUser,
@@ -31,6 +34,9 @@ router.use(protect, authorize('admin', 'moderator'));
 
 // Stats (read-only for both admin and moderator)
 router.get('/stats', getAdminStats);
+router.get('/stats/users-over-time', getUsersOverTime);
+router.get('/stats/sessions-by-status', getSessionsByStatus);
+router.get('/stats/skills-by-category', getSkillsByCategory);
 
 // User Management
 router.get('/users', getAllUsers);

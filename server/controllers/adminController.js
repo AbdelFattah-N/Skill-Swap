@@ -584,8 +584,123 @@ const toggleReviewVisibility = async (req, res, next) => {
   }
 };
 
+// @desc    Get new users over time (last 7, 30, or 90 days)
+// @route   GET /api/v1/admin/stats/users-over-time?days=30
+// @access  Private/Admin,Moderator
+const getUsersOverTime = async (req, res, next) => {
+  try {
+    const rawDays = parseInt(req.query.days, 10);
+    const days = [7, 30, 90].includes(rawDays) ? rawDays : 30;
+
+    const startDate = new Date();
+    startDate.setUTCHours(0, 0, 0, 0);
+    startDate.setUTCDate(startDate.getUTCDate() - (days - 1));
+
+    const aggregated = await User.aggregate([
+      { $match: { createdAt: { $gte: startDate } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]);
+
+    const countMap = {};
+    aggregated.forEach((item) => {
+      countMap[item._id] = item.count;
+    });
+
+    const series = [];
+    for (let i = 0; i < days; i += 1) {
+      const d = new Date(startDate);
+      d.setUTCDate(startDate.getUTCDate() + i);
+      const dateStr = d.toISOString().slice(0, 10);
+      series.push({
+        date: dateStr,
+        count: countMap[dateStr] || 0,
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: series,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get session counts grouped by status
+// @route   GET /api/v1/admin/stats/sessions-by-status
+// @access  Private/Admin,Moderator
+const getSessionsByStatus = async (req, res, next) => {
+  try {
+    const aggregated = await Session.aggregate([
+      {
+        $group: {
+          _id: '$status',
+          count: { $sum: 1 },
+        },
+      },
+    ]);
+
+    const statusOrder = ['pending', 'confirmed', 'completed', 'cancelled'];
+    const countMap = {};
+    aggregated.forEach((item) => {
+      if (item._id) {
+        countMap[item._id] = item.count;
+      }
+    });
+
+    const data = statusOrder
+      .map((status) => ({ status, count: countMap[status] || 0 }))
+      .filter((item) => item.count > 0);
+
+    res.status(200).json({
+      success: true,
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get skill counts grouped by category
+// @route   GET /api/v1/admin/stats/skills-by-category
+// @access  Private/Admin,Moderator
+const getSkillsByCategory = async (req, res, next) => {
+  try {
+    const aggregated = await Skill.aggregate([
+      {
+        $group: {
+          _id: '$category',
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { count: -1, _id: 1 } },
+    ]);
+
+    const data = aggregated.map((item) => ({
+      category: item._id || 'Uncategorized',
+      count: item.count,
+    }));
+
+    res.status(200).json({
+      success: true,
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getAdminStats,
+  getUsersOverTime,
+  getSessionsByStatus,
+  getSkillsByCategory,
   getAllUsers,
   getUserById,
   deactivateUser,
