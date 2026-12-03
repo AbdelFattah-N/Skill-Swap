@@ -119,6 +119,17 @@
   box-shadow: var(--shadow-sm);
 }
 
+.chat-page__avatar {
+  overflow: hidden;
+}
+
+.chat-page__avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .chat-page__avatar--partner {
   background-color: var(--color-success);
 }

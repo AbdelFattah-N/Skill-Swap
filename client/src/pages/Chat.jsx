@@ -197,7 +197,15 @@ export const Chat = () => {
                   }`}
                 >
                   <div className="chat-page__avatar">
-                    {peer.name?.charAt(0).toUpperCase() || 'U'}
+                    {peer.avatar ? (
+                      <img
+                        src={peer.avatar}
+                        alt={peer.name || 'User'}
+                        className="chat-page__avatar-img"
+                      />
+                    ) : (
+                      peer.name?.charAt(0).toUpperCase() || 'U'
+                    )}
                   </div>
                   <div className="chat-page__conv-info">
                     <span className="chat-page__peer-name">
@@ -236,7 +244,15 @@ export const Chat = () => {
                 </button>
 
                 <div className="chat-page__avatar chat-page__avatar--partner">
-                  {getPeer(selectedConversation).name?.charAt(0).toUpperCase()}
+                  {getPeer(selectedConversation).avatar ? (
+                    <img
+                      src={getPeer(selectedConversation).avatar}
+                      alt={getPeer(selectedConversation).name || 'User'}
+                      className="chat-page__avatar-img"
+                    />
+                  ) : (
+                    getPeer(selectedConversation).name?.charAt(0).toUpperCase()
+                  )}
                 </div>
                 <div>
                   <h3 className="chat-page__header-title">

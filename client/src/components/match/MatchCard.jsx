@@ -40,7 +40,15 @@ export const MatchCard = ({ match, onSentSuccess, isAlreadyRequested }) => {
       <div className="match-card__header">
         <div className="match-card__user">
           <div className="match-card__avatar">
-            {user.name?.charAt(0).toUpperCase()}
+            {user.avatar ? (
+              <img
+                src={user.avatar}
+                alt={user.name || 'User'}
+                className="match-card__avatar-img"
+              />
+            ) : (
+              user.name?.charAt(0).toUpperCase()
+            )}
           </div>
           <div className="match-card__user-info">
             <Link

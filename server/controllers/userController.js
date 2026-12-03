@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const Skill = require('../models/Skill');
 const { sanitizeText } = require('../utils/sanitize');
+const { cloudinary, isCloudinaryConfigured } = require('../config/cloudinary');
 
 // Helper to populate skills in user queries
 const populateSkills = (query) => {
@@ -205,8 +206,122 @@ const getUserProfile = async (req, res, next) => {
   }
 };
 
+// @desc    Upload or replace current user's avatar via Cloudinary
+// @route   POST /api/v1/users/me/avatar
+// @access  Private
+const uploadMyAvatar = async (req, res, next) => {
+  try {
+    if (!isCloudinaryConfigured()) {
+      return res.status(503).json({
+        success: false,
+        message: 'Avatar upload service is not configured on the server',
+      });
+    }
+
+    if (!req.file || !req.file.buffer) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please select an image file to upload',
+      });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    const uploadResult = await new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        {
+          folder: 'skillswap/avatars',
+          resource_type: 'image',
+          transformation: [{ width: 400, height: 400, crop: 'fill', gravity: 'face' }],
+        },
+        (error, result) => {
+          if (error) return reject(error);
+          return resolve(result);
+        }
+      );
+      stream.end(req.file.buffer);
+    });
+
+    // Clean up previous Cloudinary asset if present
+    if (user.avatarPublicId) {
+      try {
+        await cloudinary.uploader.destroy(user.avatarPublicId);
+      } catch (cleanupErr) {
+        console.warn('Failed to delete old Cloudinary avatar:', cleanupErr.message);
+      }
+    }
+
+    user.avatar = uploadResult.secure_url;
+    user.avatarPublicId = uploadResult.public_id;
+    await user.save();
+
+    const updatedUser = await populateSkills(
+      User.findById(user._id).select('-passwordHash')
+    );
+
+    res.status(200).json({
+      success: true,
+      message: 'Avatar updated successfully',
+      data: {
+        user: updatedUser,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Remove current user's avatar
+// @route   DELETE /api/v1/users/me/avatar
+// @access  Private
+const deleteMyAvatar = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    if (user.avatarPublicId && isCloudinaryConfigured()) {
+      try {
+        await cloudinary.uploader.destroy(user.avatarPublicId);
+      } catch (cleanupErr) {
+        console.warn('Failed to delete Cloudinary avatar:', cleanupErr.message);
+      }
+    }
+
+    user.avatar = '';
+    user.avatarPublicId = '';
+    await user.save();
+
+    const updatedUser = await populateSkills(
+      User.findById(user._id).select('-passwordHash')
+    );
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile photo removed successfully',
+      data: {
+        user: updatedUser,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getMyProfile,
   updateMyProfile,
+  uploadMyAvatar,
+  deleteMyAvatar,
   getUserProfile,
 };

@@ -171,7 +171,15 @@ export const Sidebar = () => {
           }`}
           title={user?.name || 'User'}
         >
-          {user?.name?.charAt(0).toUpperCase() || 'U'}
+          {user?.avatar ? (
+            <img
+              src={user.avatar}
+              alt={user?.name || 'User'}
+              className="sidebar-user__avatar-img"
+            />
+          ) : (
+            user?.name?.charAt(0).toUpperCase() || 'U'
+          )}
         </div>
 
         {!isCollapsed && (

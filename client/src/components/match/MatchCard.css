@@ -43,6 +43,17 @@
   flex-shrink: 0;
 }
 
+.match-card__avatar {
+  overflow: hidden;
+}
+
+.match-card__avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .match-card__user-info {
   min-width: 0;
 }

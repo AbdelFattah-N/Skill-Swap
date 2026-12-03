@@ -67,7 +67,17 @@ export const Profile = () => {
         <div className="profile-page__top-row">
           <div className="profile-page__user-info">
             <div className="profile-page__avatar">
-              {profileUser.name ? profileUser.name.charAt(0).toUpperCase() : 'U'}
+              {profileUser.avatar ? (
+                <img
+                  src={profileUser.avatar}
+                  alt={profileUser.name || 'User'}
+                  className="profile-page__avatar-img"
+                />
+              ) : profileUser.name ? (
+                profileUser.name.charAt(0).toUpperCase()
+              ) : (
+                'U'
+              )}
             </div>
             <div>
               <h1 className="profile-page__name">

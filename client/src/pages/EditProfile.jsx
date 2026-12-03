@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, Target, Plus, X, ArrowLeft } from 'lucide-react';
+import { BookOpen, Target, Plus, X, ArrowLeft, Camera, Upload, Trash2 } from 'lucide-react';
 import axiosInstance from '../api/axiosInstance';
 import { useAuth } from '../hooks/useAuth';
 import { Button, Input, Select, Textarea, Spinner, Toast, SkillLevelBadge } from '../components/common';
@@ -16,6 +16,13 @@ export const EditProfile = () => {
   const [bio, setBio] = useState('');
   const [location, setLocation] = useState('');
   const [availability, setAvailability] = useState([]);
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState('');
+  const [avatarError, setAvatarError] = useState('');
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [removingAvatar, setRemovingAvatar] = useState(false);
+  const avatarInputRef = useRef(null);
 
   // Skills states
   const [availableSkills, setAvailableSkills] = useState([]);
@@ -66,6 +73,7 @@ export const EditProfile = () => {
           setName(u.name || '');
           setBio(u.bio || '');
           setLocation(u.location || '');
+          setAvatarUrl(u.avatar || '');
           setAvailability(u.availability || []);
 
           // Normalize skills offered
@@ -98,6 +106,104 @@ export const EditProfile = () => {
 
     fetchData();
   }, []);
+
+  const handleAvatarFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      const msg = 'Only JPEG, PNG, and WebP images are allowed.';
+      setAvatarError(msg);
+      setAvatarFile(null);
+      setAvatarPreview('');
+      setToast({ message: msg, type: 'error' });
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      const msg = 'Image size must not exceed 2 MB.';
+      setAvatarError(msg);
+      setAvatarFile(null);
+      setAvatarPreview('');
+      setToast({ message: msg, type: 'error' });
+      return;
+    }
+
+    setAvatarError('');
+    setAvatarFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setAvatarPreview(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAvatarUpload = async () => {
+    if (!avatarFile) return;
+
+    setUploadingAvatar(true);
+    setAvatarError('');
+    try {
+      const formData = new FormData();
+      formData.append('avatar', avatarFile);
+
+      const res = await axiosInstance.post('/users/me/avatar', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+
+      if (res.data?.success) {
+        const updatedUser = res.data.data.user;
+        setAvatarUrl(updatedUser.avatar || '');
+        setAvatarFile(null);
+        setAvatarPreview('');
+        if (avatarInputRef.current) avatarInputRef.current.value = '';
+        updateUser(updatedUser);
+        setToast({ message: 'Profile photo updated!', type: 'success' });
+      }
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Failed to upload profile photo';
+      setAvatarError(msg);
+      setToast({
+        message: msg,
+        type: 'error',
+      });
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    setAvatarError('');
+
+    // If user only picked a local file not uploaded yet, just clear selection
+    if (avatarFile && !avatarUrl) {
+      setAvatarFile(null);
+      setAvatarPreview('');
+      if (avatarInputRef.current) avatarInputRef.current.value = '';
+      return;
+    }
+
+    setRemovingAvatar(true);
+    try {
+      const res = await axiosInstance.delete('/users/me/avatar');
+      if (res.data?.success) {
+        const updatedUser = res.data.data.user;
+        setAvatarUrl('');
+        setAvatarFile(null);
+        setAvatarPreview('');
+        if (avatarInputRef.current) avatarInputRef.current.value = '';
+        updateUser(updatedUser);
+        setToast({ message: 'Profile photo removed.', type: 'success' });
+      }
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Failed to remove profile photo';
+      setAvatarError(msg);
+      setToast({ message: msg, type: 'error' });
+    } finally {
+      setRemovingAvatar(false);
+    }
+  };
 
   const handleAvailabilityToggle = (optionId) => {
     setAvailability((prev) =>
@@ -229,6 +335,81 @@ export const EditProfile = () => {
         </div>
 
         <form onSubmit={handleSubmit} className="edit-profile-page__form">
+          {/* Avatar Upload */}
+          <div className="edit-profile-page__avatar-section">
+            <div className="edit-profile-page__avatar-preview">
+              {avatarPreview || avatarUrl ? (
+                <img
+                  src={avatarPreview || avatarUrl}
+                  alt={name || 'Profile avatar'}
+                  className="edit-profile-page__avatar-img"
+                />
+              ) : (
+                <span>{name ? name.charAt(0).toUpperCase() : 'U'}</span>
+              )}
+            </div>
+            <div className="edit-profile-page__avatar-controls">
+              <h3 className="edit-profile-page__section-title">Profile Photo</h3>
+              <p className="edit-profile-page__avatar-hint">
+                JPEG, PNG, or WebP up to 2 MB.
+              </p>
+              <div className="edit-profile-page__avatar-actions">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={uploadingAvatar || removingAvatar}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem' }}
+                >
+                  <Camera style={{ width: '1rem', height: '1rem' }} />
+                  Change photo
+                </Button>
+                <input
+                  ref={avatarInputRef}
+                  id="avatar-file-input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleAvatarFileChange}
+                  className="edit-profile-page__file-input"
+                />
+                {avatarFile && (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={handleAvatarUpload}
+                    loading={uploadingAvatar}
+                    disabled={removingAvatar}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem' }}
+                  >
+                    <Upload style={{ width: '0.875rem', height: '0.875rem' }} />
+                    Upload
+                  </Button>
+                )}
+                {(avatarPreview || avatarUrl) && (
+                  <Button
+                    type="button"
+                    variant="danger"
+                    size="sm"
+                    onClick={handleRemoveAvatar}
+                    loading={removingAvatar}
+                    disabled={uploadingAvatar}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem' }}
+                  >
+                    <Trash2 style={{ width: '0.875rem', height: '0.875rem' }} />
+                    Remove photo
+                  </Button>
+                )}
+              </div>
+              {avatarError && (
+                <p className="edit-profile-page__avatar-error" role="alert">
+                  {avatarError}
+                </p>
+              )}
+            </div>
+          </div>
+
           {/* Personal Info */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <h3 className="edit-profile-page__section-title">

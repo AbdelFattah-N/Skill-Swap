@@ -3,10 +3,13 @@ const { body, param } = require('express-validator');
 const {
   getMyProfile,
   updateMyProfile,
+  uploadMyAvatar,
+  deleteMyAvatar,
   getUserProfile,
 } = require('../controllers/userController');
 const { protect } = require('../middleware/authMiddleware');
 const validate = require('../middleware/validateMiddleware');
+const { uploadAvatarMiddleware } = require('../middleware/uploadMiddleware');
 
 const router = express.Router();
 
@@ -41,6 +44,8 @@ const updateProfileValidation = [
 
 router.get('/me', protect, getMyProfile);
 router.put('/me', protect, validate(updateProfileValidation), updateMyProfile);
+router.post('/me/avatar', protect, uploadAvatarMiddleware, uploadMyAvatar);
+router.delete('/me/avatar', protect, deleteMyAvatar);
 router.get('/:userId', protect, validate([param('userId').isMongoId().withMessage('Invalid user ID')]), getUserProfile);
 
 module.exports = router;
