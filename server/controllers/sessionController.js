@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Session = require('../models/Session');
 const ExchangeRequest = require('../models/ExchangeRequest');
 const { sanitizeText } = require('../utils/sanitize');
+const { parsePagination, buildPaginationMeta } = require('../utils/pagination');
 
 // Helper to populate standard session fields
 const populateSessionQuery = (query) => {
@@ -108,19 +109,43 @@ const bookSession = async (req, res, next) => {
   }
 };
 
-// @desc    Get upcoming sessions (pending or confirmed & scheduledAt >= now)
-// @route   GET /api/sessions/upcoming
+// @desc    Get upcoming sessions (pending or confirmed) with filtering & pagination
+// @route   GET /api/v1/sessions/upcoming
 // @access  Private
 const getUpcomingSessions = async (req, res, next) => {
   try {
     const currentUserId = req.user._id;
+    const { status = '', fromDate = '', toDate = '' } = req.query;
+    const { page, limit, skip, sort } = parsePagination(req.query, {
+      defaultLimit: 10,
+      defaultSort: { scheduledAt: 1 },
+      allowedSortFields: ['scheduledAt', 'createdAt', 'status'],
+    });
 
-    const sessions = await populateSessionQuery(
-      Session.find({
-        $or: [{ teacher: currentUserId }, { learner: currentUserId }],
-        status: { $in: ['pending', 'confirmed'] },
-      }).sort({ scheduledAt: 1 })
-    );
+    const query = {
+      $or: [{ teacher: currentUserId }, { learner: currentUserId }],
+      status:
+        status && ['pending', 'confirmed'].includes(status)
+          ? status
+          : { $in: ['pending', 'confirmed'] },
+    };
+
+    if (fromDate || toDate) {
+      query.scheduledAt = {};
+      if (fromDate) query.scheduledAt.$gte = new Date(fromDate);
+      if (toDate) {
+        const end = new Date(toDate);
+        end.setHours(23, 59, 59, 999);
+        query.scheduledAt.$lte = end;
+      }
+    }
+
+    const [total, sessions] = await Promise.all([
+      Session.countDocuments(query),
+      populateSessionQuery(Session.find(query).sort(sort).skip(skip).limit(limit)),
+    ]);
+
+    const pagination = buildPaginationMeta(page, limit, total);
 
     res.status(200).json({
       success: true,
@@ -128,25 +153,50 @@ const getUpcomingSessions = async (req, res, next) => {
       data: {
         sessions,
       },
+      pagination,
     });
   } catch (error) {
     next(error);
   }
 };
 
-// @desc    Get past sessions (completed or cancelled, or scheduled in the past)
-// @route   GET /api/sessions/past
+// @desc    Get past sessions (completed or cancelled) with filtering & pagination
+// @route   GET /api/v1/sessions/past
 // @access  Private
 const getPastSessions = async (req, res, next) => {
   try {
     const currentUserId = req.user._id;
+    const { status = '', fromDate = '', toDate = '' } = req.query;
+    const { page, limit, skip, sort } = parsePagination(req.query, {
+      defaultLimit: 10,
+      defaultSort: { scheduledAt: -1 },
+      allowedSortFields: ['scheduledAt', 'createdAt', 'status'],
+    });
 
-    const sessions = await populateSessionQuery(
-      Session.find({
-        $or: [{ teacher: currentUserId }, { learner: currentUserId }],
-        status: { $in: ['completed', 'cancelled'] },
-      }).sort({ scheduledAt: -1 })
-    );
+    const query = {
+      $or: [{ teacher: currentUserId }, { learner: currentUserId }],
+      status:
+        status && ['completed', 'cancelled'].includes(status)
+          ? status
+          : { $in: ['completed', 'cancelled'] },
+    };
+
+    if (fromDate || toDate) {
+      query.scheduledAt = {};
+      if (fromDate) query.scheduledAt.$gte = new Date(fromDate);
+      if (toDate) {
+        const end = new Date(toDate);
+        end.setHours(23, 59, 59, 999);
+        query.scheduledAt.$lte = end;
+      }
+    }
+
+    const [total, sessions] = await Promise.all([
+      Session.countDocuments(query),
+      populateSessionQuery(Session.find(query).sort(sort).skip(skip).limit(limit)),
+    ]);
+
+    const pagination = buildPaginationMeta(page, limit, total);
 
     res.status(200).json({
       success: true,
@@ -154,6 +204,7 @@ const getPastSessions = async (req, res, next) => {
       data: {
         sessions,
       },
+      pagination,
     });
   } catch (error) {
     next(error);

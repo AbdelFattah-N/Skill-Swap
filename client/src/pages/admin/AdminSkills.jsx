@@ -13,10 +13,10 @@ import {
   Toast,
   ConfirmDialog,
   TableRowSkeleton,
+  Pagination,
 } from '../../components/common';
+import { usePagination } from '../../hooks';
 import './AdminSkills.css';
-
-const PAGE_SIZE = 10;
 
 export const AdminSkills = () => {
   const { isAdmin } = useAuth();
@@ -24,7 +24,7 @@ export const AdminSkills = () => {
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
-  const [page, setPage] = useState(1);
+  const { page, limit, setPage, resetPage } = usePagination(1, 10);
   const [toast, setToast] = useState(null);
 
   // Skill Modal states
@@ -44,19 +44,25 @@ export const AdminSkills = () => {
     skill: null,
   });
 
-  // Fetch admin skills
+  // Fetch admin skills (server-side pagination + filtering)
   const {
-    data: skills = [],
+    data: skillsResponse,
     isLoading: skillsLoading,
     isError: skillsError,
     error: skillsFetchError,
   } = useQuery({
-    queryKey: ['admin-skills'],
+    queryKey: ['admin-skills', page, limit, search, categoryFilter],
     queryFn: async () => {
-      const res = await axiosInstance.get('/admin/skills');
-      return res.data?.data || [];
+      const params = { page, limit };
+      if (search.trim()) params.search = search.trim();
+      if (categoryFilter) params.category = categoryFilter;
+      const res = await axiosInstance.get('/admin/skills', { params });
+      return res.data;
     },
   });
+
+  const skills = skillsResponse?.data || [];
+  const pagination = skillsResponse?.pagination || { page, limit, total: skills.length, totalPages: 1 };
 
   // Fetch public categories from API
   const {
@@ -81,8 +87,8 @@ export const AdminSkills = () => {
 
   // Reset page when filter or search changes
   useEffect(() => {
-    setPage(1);
-  }, [search, categoryFilter]);
+    resetPage();
+  }, [search, categoryFilter, resetPage]);
 
   const invalidateSkillsAndCategories = () => {
     queryClient.invalidateQueries({ queryKey: ['admin-skills'] });
@@ -227,20 +233,6 @@ export const AdminSkills = () => {
     deleteSkillMutation.mutate(skill._id);
   };
 
-  // Filter skills client-side
-  const filteredSkills = (skills || []).filter((s) => {
-    const skillName = s?.name || '';
-    const skillDesc = s?.description || '';
-    const matchesSearch =
-      skillName.toLowerCase().includes((search || '').toLowerCase()) ||
-      skillDesc.toLowerCase().includes((search || '').toLowerCase());
-    const matchesCategory = !categoryFilter || s?.category === categoryFilter;
-    return matchesSearch && matchesCategory;
-  });
-
-  const totalPages = Math.max(1, Math.ceil(filteredSkills.length / PAGE_SIZE));
-  const paginatedSkills = filteredSkills.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
   return (
     <AdminLayout
       title="Skill Management"
@@ -267,7 +259,7 @@ export const AdminSkills = () => {
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 disabled={categoriesLoading}
               >
-                <option value="">All Categories ({skills.length})</option>
+                <option value="">All Categories</option>
                 {categories.map((cat) => (
                   <option key={cat._id} value={cat.name}>
                     {cat.name}
@@ -318,7 +310,7 @@ export const AdminSkills = () => {
                 </tbody>
               </table>
             </div>
-          ) : filteredSkills.length === 0 ? (
+          ) : skills.length === 0 ? (
             <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--color-gray-500)' }}>
               <Search style={{ width: '3rem', height: '3rem', color: 'var(--color-gray-300)', margin: '0 auto 0.75rem auto' }} />
               <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--color-gray-900)', margin: '0 0 0.25rem 0' }}>
@@ -341,7 +333,7 @@ export const AdminSkills = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {paginatedSkills.map((s) => (
+                  {skills.map((s) => (
                     <tr key={s._id} className="admin-skills__tr">
                       <td className="admin-skills__td admin-skills__td-edge">
                         <div className="admin-skills__name-cell">
@@ -404,36 +396,16 @@ export const AdminSkills = () => {
             </div>
           )}
 
-          {/* Client-side Pagination */}
-          {totalPages > 1 && (
-            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--color-gray-200)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'rgba(249, 250, 251, 0.8)', flexWrap: 'wrap', gap: '0.75rem' }}>
-              <div style={{ fontSize: '0.75rem', color: 'var(--color-gray-500)' }}>
-                Showing {(page - 1) * PAGE_SIZE + 1} to {Math.min(page * PAGE_SIZE, filteredSkills.length)} of {filteredSkills.length} skills
-              </div>
-
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                >
-                  Previous
-                </Button>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-gray-700)', padding: '0 0.5rem' }}>
-                  Page {page} of {totalPages}
-                </span>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          )}
+          {/* Server-side Pagination */}
+          <Pagination
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            total={pagination.total}
+            limit={pagination.limit}
+            onPageChange={setPage}
+            disabled={skillsLoading}
+            itemLabel="skills"
+          />
         </div>
 
         {/* Add / Edit Skill Modal */}

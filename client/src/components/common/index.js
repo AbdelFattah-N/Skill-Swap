@@ -10,3 +10,4 @@ export { Toast } from './Toast';
 export { SkillLevelBadge } from './SkillLevelBadge';
 export { Skeleton, TextSkeleton, CardSkeleton, TableRowSkeleton } from './Skeleton';
 export { ErrorBoundary } from './ErrorBoundary';
+export { Pagination } from './Pagination';

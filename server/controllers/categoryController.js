@@ -1,15 +1,33 @@
 const Category = require('../models/Category');
 const Skill = require('../models/Skill');
 const { sanitizeText } = require('../utils/sanitize');
+const { parsePagination, buildPaginationMeta } = require('../utils/pagination');
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// @desc    Get all categories (public read-only)
-// @route   GET /api/categories
+// @desc    Get all categories (public read-only, paginated)
+// @route   GET /api/v1/categories
 // @access  Public
 const getCategories = async (req, res, next) => {
   try {
-    const categories = await Category.find().sort({ name: 1 });
+    const { search = '' } = req.query;
+    const { page, limit, skip, sort } = parsePagination(req.query, {
+      defaultLimit: 100,
+      defaultSort: { name: 1 },
+      allowedSortFields: ['name', 'createdAt'],
+    });
+
+    const query = {};
+    if (search && search.trim()) {
+      query.name = { $regex: escapeRegex(search.trim()), $options: 'i' };
+    }
+
+    const [total, categories] = await Promise.all([
+      Category.countDocuments(query),
+      Category.find(query).sort(sort).skip(skip).limit(limit),
+    ]);
+
+    const pagination = buildPaginationMeta(page, limit, total);
 
     res.status(200).json({
       success: true,
@@ -17,19 +35,33 @@ const getCategories = async (req, res, next) => {
       data: {
         categories,
       },
+      pagination,
     });
   } catch (error) {
     next(error);
   }
 };
 
-// @desc    List all categories with skill counts (Admin)
-// @route   GET /api/admin/categories
-// @access  Private/Admin
+// @desc    List all categories with skill counts (Admin, paginated)
+// @route   GET /api/v1/admin/categories
+// @access  Private/Admin,Moderator
 const getAdminCategories = async (req, res, next) => {
   try {
-    const [categories, skillCounts] = await Promise.all([
-      Category.find().sort({ name: 1 }),
+    const { search = '' } = req.query;
+    const { page, limit, skip, sort } = parsePagination(req.query, {
+      defaultLimit: 50,
+      defaultSort: { name: 1 },
+      allowedSortFields: ['name', 'createdAt'],
+    });
+
+    const query = {};
+    if (search && search.trim()) {
+      query.name = { $regex: escapeRegex(search.trim()), $options: 'i' };
+    }
+
+    const [total, categories, skillCounts] = await Promise.all([
+      Category.countDocuments(query),
+      Category.find(query).sort(sort).skip(skip).limit(limit),
       Skill.aggregate([
         {
           $group: {
@@ -52,10 +84,13 @@ const getAdminCategories = async (req, res, next) => {
       skillCount: countMap[cat.name.toLowerCase()] || 0,
     }));
 
+    const pagination = buildPaginationMeta(page, limit, total);
+
     res.status(200).json({
       success: true,
       count: enrichedCategories.length,
       data: enrichedCategories,
+      pagination,
     });
   } catch (error) {
     next(error);

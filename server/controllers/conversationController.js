@@ -1,17 +1,30 @@
 const Conversation = require('../models/Conversation');
+const { parsePagination, buildPaginationMeta } = require('../utils/pagination');
 
-// @desc    Get all conversations for the current logged in user
-// @route   GET /api/conversations
+// @desc    Get all conversations for the current logged in user (paginated)
+// @route   GET /api/v1/conversations
 // @access  Private
 const getMyConversations = async (req, res, next) => {
   try {
-    const conversations = await Conversation.find({
-      participants: req.user._id,
-    })
-      .populate('participants', 'name avatar location')
-      .populate('exchangeRequest', 'skillOffered skillWanted status')
-      .populate('lastMessage')
-      .sort({ lastActivity: -1 });
+    const { page, limit, skip, sort } = parsePagination(req.query, {
+      defaultLimit: 20,
+      defaultSort: { lastActivity: -1 },
+      allowedSortFields: ['lastActivity', 'createdAt'],
+    });
+    const query = { participants: req.user._id };
+
+    const [total, conversations] = await Promise.all([
+      Conversation.countDocuments(query),
+      Conversation.find(query)
+        .populate('participants', 'name avatar location')
+        .populate('exchangeRequest', 'skillOffered skillWanted status')
+        .populate('lastMessage')
+        .sort(sort)
+        .skip(skip)
+        .limit(limit),
+    ]);
+
+    const pagination = buildPaginationMeta(page, limit, total);
 
     res.status(200).json({
       success: true,
@@ -19,6 +32,7 @@ const getMyConversations = async (req, res, next) => {
       data: {
         conversations,
       },
+      pagination,
     });
   } catch (error) {
     next(error);

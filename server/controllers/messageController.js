@@ -1,13 +1,19 @@
 const Message = require('../models/Message');
 const Conversation = require('../models/Conversation');
 const { sanitizeText } = require('../utils/sanitize');
+const { parsePagination, buildPaginationMeta } = require('../utils/pagination');
 
 // @desc    Get paginated message history for a conversation
-// @route   GET /api/messages/:conversationId
+// @route   GET /api/v1/messages/:conversationId
 // @access  Private
 const getMessages = async (req, res, next) => {
   try {
     const { conversationId } = req.params;
+    const { page, limit, skip, sort } = parsePagination(req.query, {
+      defaultLimit: 50,
+      defaultSort: { createdAt: 1 },
+      allowedSortFields: ['createdAt'],
+    });
 
     const conversation = await Conversation.findById(conversationId);
     if (!conversation) {
@@ -29,9 +35,17 @@ const getMessages = async (req, res, next) => {
       });
     }
 
-    const messages = await Message.find({ conversation: conversationId })
-      .populate('sender', 'name avatar')
-      .sort({ createdAt: 1 });
+    const query = { conversation: conversationId };
+    const [total, messages] = await Promise.all([
+      Message.countDocuments(query),
+      Message.find(query)
+        .populate('sender', 'name avatar')
+        .sort(sort)
+        .skip(skip)
+        .limit(limit),
+    ]);
+
+    const pagination = buildPaginationMeta(page, limit, total);
 
     res.status(200).json({
       success: true,
@@ -39,6 +53,7 @@ const getMessages = async (req, res, next) => {
       data: {
         messages,
       },
+      pagination,
     });
   } catch (error) {
     next(error);

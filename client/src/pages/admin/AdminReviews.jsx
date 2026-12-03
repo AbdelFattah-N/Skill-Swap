@@ -10,12 +10,15 @@ import {
   ConfirmDialog,
   TableRowSkeleton,
   EmptyState,
+  Pagination,
 } from '../../components/common';
+import { usePagination } from '../../hooks';
 import './AdminReviews.css';
 
 export const AdminReviews = () => {
   const queryClient = useQueryClient();
 
+  const { page, limit, setPage, resetPage } = usePagination(1, 15);
   const [ratingFilter, setRatingFilter] = useState('');
   const [hiddenFilter, setHiddenFilter] = useState('');
   const [toast, setToast] = useState(null);
@@ -25,20 +28,23 @@ export const AdminReviews = () => {
   });
 
   const {
-    data: reviews = [],
+    data: reviewsResponse,
     isLoading,
     isError,
     error,
   } = useQuery({
-    queryKey: ['admin-reviews', ratingFilter, hiddenFilter],
+    queryKey: ['admin-reviews', page, limit, ratingFilter, hiddenFilter],
     queryFn: async () => {
-      const params = {};
+      const params = { page, limit };
       if (ratingFilter) params.rating = ratingFilter;
       if (hiddenFilter !== '') params.isHidden = hiddenFilter;
       const res = await axiosInstance.get('/admin/reviews', { params });
-      return res.data?.data || [];
+      return res.data;
     },
   });
+
+  const reviews = reviewsResponse?.data || [];
+  const pagination = reviewsResponse?.pagination || { page, limit, total: reviews.length, totalPages: 1 };
 
   const toggleVisibilityMutation = useMutation({
     mutationFn: async ({ id, isHidden }) => {
@@ -92,7 +98,10 @@ export const AdminReviews = () => {
                 id="rating-filter"
                 label="Filter by Rating"
                 value={ratingFilter}
-                onChange={(e) => setRatingFilter(e.target.value)}
+                onChange={(e) => {
+                  setRatingFilter(e.target.value);
+                  resetPage();
+                }}
               >
                 <option value="">All Ratings</option>
                 <option value="5">5 Stars</option>
@@ -108,7 +117,10 @@ export const AdminReviews = () => {
                 id="visibility-filter"
                 label="Visibility Status"
                 value={hiddenFilter}
-                onChange={(e) => setHiddenFilter(e.target.value)}
+                onChange={(e) => {
+                  setHiddenFilter(e.target.value);
+                  resetPage();
+                }}
               >
                 <option value="">All Reviews</option>
                 <option value="false">Visible Only</option>
@@ -118,7 +130,7 @@ export const AdminReviews = () => {
           </div>
 
           <div className="admin-reviews__count">
-            {reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}
+            {pagination.total} {pagination.total === 1 ? 'review' : 'reviews'}
           </div>
         </div>
 
@@ -251,6 +263,16 @@ export const AdminReviews = () => {
               </table>
             </div>
           )}
+
+          <Pagination
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            total={pagination.total}
+            limit={pagination.limit}
+            onPageChange={setPage}
+            disabled={isLoading}
+            itemLabel="reviews"
+          />
         </div>
 
         <ConfirmDialog

@@ -2,6 +2,7 @@ const Review = require('../models/Review');
 const Session = require('../models/Session');
 const User = require('../models/User');
 const { sanitizeText } = require('../utils/sanitize');
+const { parsePagination, buildPaginationMeta } = require('../utils/pagination');
 
 // Helper to recalculate user rating metrics (excludes hidden reviews)
 const recalculateUserRating = async (userId) => {
@@ -129,12 +130,18 @@ const createReview = async (req, res, next) => {
   }
 };
 
-// @desc    Get all reviews received by a user
-// @route   GET /api/reviews/user/:userId
+// @desc    Get all reviews received by a user (paginated, excludes hidden)
+// @route   GET /api/v1/reviews/user/:userId
 // @access  Private
 const getUserReviews = async (req, res, next) => {
   try {
     const { userId } = req.params;
+    const { rating } = req.query;
+    const { page, limit, skip, sort } = parsePagination(req.query, {
+      defaultLimit: 10,
+      defaultSort: { createdAt: -1 },
+      allowedSortFields: ['createdAt', 'rating'],
+    });
 
     const user = await User.findById(userId);
     if (!user) {
@@ -144,19 +151,32 @@ const getUserReviews = async (req, res, next) => {
       });
     }
 
-    const reviews = await Review.find({ reviewee: userId, isHidden: { $ne: true } })
-      .populate('reviewer', 'name avatar location')
-      .populate({
-        path: 'session',
-        select: 'skill scheduledAt duration',
-        populate: { path: 'skill', select: 'name category' },
-      })
-      .sort({ createdAt: -1 });
+    const query = { reviewee: userId, isHidden: { $ne: true } };
+    if (rating !== undefined && rating !== '') {
+      query.rating = Number(rating);
+    }
+
+    const [total, reviews] = await Promise.all([
+      Review.countDocuments(query),
+      Review.find(query)
+        .populate('reviewer', 'name avatar location')
+        .populate({
+          path: 'session',
+          select: 'skill scheduledAt duration',
+          populate: { path: 'skill', select: 'name category' },
+        })
+        .sort(sort)
+        .skip(skip)
+        .limit(limit),
+    ]);
+
+    const pagination = buildPaginationMeta(page, limit, total);
 
     res.status(200).json({
       success: true,
       count: reviews.length,
       data: reviews,
+      pagination,
     });
   } catch (error) {
     next(error);

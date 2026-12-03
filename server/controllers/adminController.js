@@ -6,6 +6,7 @@ const Session = require('../models/Session');
 const Review = require('../models/Review');
 const { recalculateUserRating } = require('./reviewController');
 const { sanitizeText } = require('../utils/sanitize');
+const { parsePagination, buildPaginationMeta } = require('../utils/pagination');
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -72,19 +73,25 @@ const getAdminStats = async (req, res, next) => {
   }
 };
 
-// @desc    Get all users with search, filter, and pagination
-// @route   GET /api/admin/users
-// @access  Private/Admin
+// @desc    Get all users with search, filter, sort, and pagination
+// @route   GET /api/v1/admin/users
+// @access  Private/Admin,Moderator
 const getAllUsers = async (req, res, next) => {
   try {
-    const { page = 1, limit = 20, search = '', isActive } = req.query;
+    const { search = '', isActive, role } = req.query;
+    const { page, limit, skip, sort } = parsePagination(req.query, {
+      defaultLimit: 15,
+      defaultSort: { createdAt: -1 },
+      allowedSortFields: ['createdAt', 'name', 'email', 'role', 'avgRating'],
+    });
 
     const query = {};
 
-    if (search) {
+    if (search && search.trim()) {
+      const safeSearch = escapeRegex(search.trim());
       query.$or = [
-        { name: { $regex: search.trim(), $options: 'i' } },
-        { email: { $regex: search.trim(), $options: 'i' } },
+        { name: { $regex: safeSearch, $options: 'i' } },
+        { email: { $regex: safeSearch, $options: 'i' } },
       ];
     }
 
@@ -92,9 +99,9 @@ const getAllUsers = async (req, res, next) => {
       query.isActive = isActive === 'true';
     }
 
-    const pageNum = parseInt(page, 10) || 1;
-    const limitNum = parseInt(limit, 10) || 20;
-    const skip = (pageNum - 1) * limitNum;
+    if (role && ['user', 'moderator', 'admin'].includes(role)) {
+      query.role = role;
+    }
 
     const [total, users] = await Promise.all([
       User.countDocuments(query),
@@ -102,22 +109,20 @@ const getAllUsers = async (req, res, next) => {
         .select('-passwordHash')
         .populate('skillsOffered.skill', 'name category')
         .populate('skillsWanted.skill', 'name category')
-        .sort({ createdAt: -1 })
+        .sort(sort)
         .skip(skip)
-        .limit(limitNum),
+        .limit(limit),
     ]);
+
+    const pagination = buildPaginationMeta(page, limit, total);
 
     res.status(200).json({
       success: true,
       data: {
         users,
-        pagination: {
-          page: pageNum,
-          limit: limitNum,
-          total,
-          totalPages: Math.ceil(total / limitNum) || 1,
-        },
+        pagination,
       },
+      pagination,
     });
   } catch (error) {
     next(error);
@@ -260,22 +265,50 @@ const changeUserRole = async (req, res, next) => {
   }
 };
 
-// @desc    List all skills with usage counts
-// @route   GET /api/admin/skills
-// @access  Private/Admin
+// @desc    List all skills with usage counts, search, category filter, and pagination
+// @route   GET /api/v1/admin/skills
+// @access  Private/Admin,Moderator
 const getAdminSkills = async (req, res, next) => {
   try {
-    const skills = await Skill.find().sort({ category: 1, name: 1 });
+    const { search = '', category = '' } = req.query;
+    const { page, limit, skip, sort } = parsePagination(req.query, {
+      defaultLimit: 10,
+      defaultSort: { category: 1, name: 1 },
+      allowedSortFields: ['name', 'category', 'createdAt'],
+    });
 
-    // Aggregate usage across users
-    const offeredCounts = await User.aggregate([
-      { $unwind: '$skillsOffered' },
-      { $group: { _id: '$skillsOffered.skill', count: { $sum: 1 } } },
+    const query = {};
+    if (search && search.trim()) {
+      const safeSearch = escapeRegex(search.trim());
+      query.$or = [
+        { name: { $regex: safeSearch, $options: 'i' } },
+        { description: { $regex: safeSearch, $options: 'i' } },
+      ];
+    }
+
+    if (category && category.trim()) {
+      query.category = { $regex: new RegExp(`^${escapeRegex(category.trim())}$`, 'i') };
+    }
+
+    const [total, skills] = await Promise.all([
+      Skill.countDocuments(query),
+      Skill.find(query).sort(sort).skip(skip).limit(limit),
     ]);
 
-    const wantedCounts = await User.aggregate([
-      { $unwind: '$skillsWanted' },
-      { $group: { _id: '$skillsWanted.skill', count: { $sum: 1 } } },
+    const skillIds = skills.map((s) => s._id);
+
+    // Aggregate usage across users for this page of skills
+    const [offeredCounts, wantedCounts] = await Promise.all([
+      User.aggregate([
+        { $unwind: '$skillsOffered' },
+        { $match: { 'skillsOffered.skill': { $in: skillIds } } },
+        { $group: { _id: '$skillsOffered.skill', count: { $sum: 1 } } },
+      ]),
+      User.aggregate([
+        { $unwind: '$skillsWanted' },
+        { $match: { 'skillsWanted.skill': { $in: skillIds } } },
+        { $group: { _id: '$skillsWanted.skill', count: { $sum: 1 } } },
+      ]),
     ]);
 
     const usageMap = {};
@@ -296,10 +329,13 @@ const getAdminSkills = async (req, res, next) => {
       usageCount: usageMap[s._id.toString()] || 0,
     }));
 
+    const pagination = buildPaginationMeta(page, limit, total);
+
     res.status(200).json({
       success: true,
       count: enrichedSkills.length,
       data: enrichedSkills,
+      pagination,
     });
   } catch (error) {
     next(error);
@@ -459,12 +495,17 @@ const deleteSkill = async (req, res, next) => {
   }
 };
 
-// @desc    List all reviews for moderation
+// @desc    List all reviews for moderation (paginated)
 // @route   GET /api/v1/admin/reviews
 // @access  Private/Admin,Moderator
 const getAdminReviews = async (req, res, next) => {
   try {
     const { rating, isHidden } = req.query;
+    const { page, limit, skip, sort } = parsePagination(req.query, {
+      defaultLimit: 15,
+      defaultSort: { createdAt: -1 },
+      allowedSortFields: ['createdAt', 'rating'],
+    });
     const query = {};
 
     if (rating !== undefined && rating !== '') {
@@ -475,20 +516,28 @@ const getAdminReviews = async (req, res, next) => {
       query.isHidden = isHidden === 'true';
     }
 
-    const reviews = await Review.find(query)
-      .populate('reviewer', 'name email avatar')
-      .populate('reviewee', 'name email avatar')
-      .populate({
-        path: 'session',
-        select: 'skill scheduledAt',
-        populate: { path: 'skill', select: 'name category' },
-      })
-      .sort({ createdAt: -1 });
+    const [total, reviews] = await Promise.all([
+      Review.countDocuments(query),
+      Review.find(query)
+        .populate('reviewer', 'name email avatar')
+        .populate('reviewee', 'name email avatar')
+        .populate({
+          path: 'session',
+          select: 'skill scheduledAt',
+          populate: { path: 'skill', select: 'name category' },
+        })
+        .sort(sort)
+        .skip(skip)
+        .limit(limit),
+    ]);
+
+    const pagination = buildPaginationMeta(page, limit, total);
 
     res.status(200).json({
       success: true,
       count: reviews.length,
       data: reviews,
+      pagination,
     });
   } catch (error) {
     next(error);

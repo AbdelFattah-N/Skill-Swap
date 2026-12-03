@@ -3,10 +3,13 @@ import { Link } from 'react-router-dom';
 import { Star, BookOpen, MessageSquare } from 'lucide-react';
 import axiosInstance from '../../api/axiosInstance';
 import { StarRating } from './StarRating';
-import { Spinner, EmptyState } from '../common';
+import { Spinner, EmptyState, Pagination } from '../common';
+import { usePagination } from '../../hooks';
 import './ReviewList.css';
 
 export const ReviewList = ({ userId }) => {
+  const { page, limit, setPage } = usePagination(1, 5);
+  const [pagination, setPagination] = useState({ page: 1, limit: 5, total: 0, totalPages: 1 });
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -17,9 +20,14 @@ export const ReviewList = ({ userId }) => {
       setLoading(true);
       setError('');
       try {
-        const res = await axiosInstance.get(`/reviews/user/${userId}`);
+        const res = await axiosInstance.get(`/reviews/user/${userId}`, {
+          params: { page, limit },
+        });
         if (res.data?.success) {
           setReviews(res.data.data);
+          if (res.data.pagination) {
+            setPagination(res.data.pagination);
+          }
         }
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load reviews');
@@ -29,7 +37,7 @@ export const ReviewList = ({ userId }) => {
     };
 
     fetchReviews();
-  }, [userId]);
+  }, [userId, page, limit]);
 
   if (loading) {
     return (
@@ -140,6 +148,18 @@ export const ReviewList = ({ userId }) => {
               </div>
             );
           })}
+
+          <div style={{ marginTop: '0.75rem', borderRadius: 'var(--radius-lg)', overflow: 'hidden', border: '1px solid var(--color-gray-200)' }}>
+            <Pagination
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              total={pagination.total}
+              limit={pagination.limit}
+              onPageChange={setPage}
+              disabled={loading}
+              itemLabel="reviews"
+            />
+          </div>
         </div>
       )}
     </div>

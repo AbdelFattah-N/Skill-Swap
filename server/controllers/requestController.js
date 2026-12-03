@@ -4,6 +4,7 @@ const Conversation = require('../models/Conversation');
 const User = require('../models/User');
 const Skill = require('../models/Skill');
 const { sanitizeText } = require('../utils/sanitize');
+const { parsePagination, buildPaginationMeta } = require('../utils/pagination');
 
 // @desc    Send an exchange request to another user
 // @route   POST /api/requests
@@ -99,15 +100,34 @@ const sendRequest = async (req, res, next) => {
 };
 
 // @desc    Get all exchange requests sent by the current user
-// @route   GET /api/requests/sent
+// @route   GET /api/v1/requests/sent
 // @access  Private
 const getSentRequests = async (req, res, next) => {
   try {
-    const requests = await ExchangeRequest.find({ sender: req.user._id })
-      .populate('receiver', 'name avatar location avgRating')
-      .populate('skillOffered', 'name category')
-      .populate('skillWanted', 'name category')
-      .sort({ createdAt: -1 });
+    const { status = '' } = req.query;
+    const { page, limit, skip, sort } = parsePagination(req.query, {
+      defaultLimit: 10,
+      defaultSort: { createdAt: -1 },
+      allowedSortFields: ['createdAt', 'status'],
+    });
+
+    const query = { sender: req.user._id };
+    if (status && ['pending', 'accepted', 'declined', 'cancelled', 'completed'].includes(status)) {
+      query.status = status;
+    }
+
+    const [total, requests] = await Promise.all([
+      ExchangeRequest.countDocuments(query),
+      ExchangeRequest.find(query)
+        .populate('receiver', 'name avatar location avgRating')
+        .populate('skillOffered', 'name category')
+        .populate('skillWanted', 'name category')
+        .sort(sort)
+        .skip(skip)
+        .limit(limit),
+    ]);
+
+    const pagination = buildPaginationMeta(page, limit, total);
 
     res.status(200).json({
       success: true,
@@ -115,6 +135,7 @@ const getSentRequests = async (req, res, next) => {
       data: {
         requests,
       },
+      pagination,
     });
   } catch (error) {
     next(error);
@@ -122,15 +143,34 @@ const getSentRequests = async (req, res, next) => {
 };
 
 // @desc    Get all exchange requests received by the current user
-// @route   GET /api/requests/received
+// @route   GET /api/v1/requests/received
 // @access  Private
 const getReceivedRequests = async (req, res, next) => {
   try {
-    const requests = await ExchangeRequest.find({ receiver: req.user._id })
-      .populate('sender', 'name avatar location avgRating bio')
-      .populate('skillOffered', 'name category')
-      .populate('skillWanted', 'name category')
-      .sort({ createdAt: -1 });
+    const { status = '' } = req.query;
+    const { page, limit, skip, sort } = parsePagination(req.query, {
+      defaultLimit: 10,
+      defaultSort: { createdAt: -1 },
+      allowedSortFields: ['createdAt', 'status'],
+    });
+
+    const query = { receiver: req.user._id };
+    if (status && ['pending', 'accepted', 'declined', 'cancelled', 'completed'].includes(status)) {
+      query.status = status;
+    }
+
+    const [total, requests] = await Promise.all([
+      ExchangeRequest.countDocuments(query),
+      ExchangeRequest.find(query)
+        .populate('sender', 'name avatar location avgRating bio')
+        .populate('skillOffered', 'name category')
+        .populate('skillWanted', 'name category')
+        .sort(sort)
+        .skip(skip)
+        .limit(limit),
+    ]);
+
+    const pagination = buildPaginationMeta(page, limit, total);
 
     res.status(200).json({
       success: true,
@@ -138,6 +178,7 @@ const getReceivedRequests = async (req, res, next) => {
       data: {
         requests,
       },
+      pagination,
     });
   } catch (error) {
     next(error);

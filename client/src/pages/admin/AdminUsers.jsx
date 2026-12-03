@@ -4,15 +4,18 @@ import { Search, X, Users, Shield, Star } from 'lucide-react';
 import axiosInstance from '../../api/axiosInstance';
 import { useAuth } from '../../hooks/useAuth';
 import { AdminLayout } from '../../components/admin/AdminLayout';
-import { Button, Input, Select, Toast, ConfirmDialog, TableRowSkeleton } from '../../components/common';
+import { Button, Input, Select, Toast, ConfirmDialog, TableRowSkeleton, Pagination } from '../../components/common';
+import { usePagination } from '../../hooks';
 import './AdminUsers.css';
 
 export const AdminUsers = () => {
   const { isAdmin } = useAuth();
+  const { page, limit, setPage, resetPage } = usePagination(1, 15);
   const [users, setUsers] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 15, total: 0, totalPages: 1 });
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState(''); // '' (all), 'true' (active), 'false' (inactive)
+  const [roleFilter, setRoleFilter] = useState(''); // '' (all), 'user', 'moderator', 'admin'
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
   const [toast, setToast] = useState(null);
@@ -27,21 +30,24 @@ export const AdminUsers = () => {
     onConfirm: () => {},
   });
 
-  const fetchUsers = async (page = 1) => {
+  const fetchUsers = async (targetPage = page) => {
     setLoading(true);
     try {
-      let query = `?page=${page}&limit=${pagination.limit}`;
+      let query = `?page=${targetPage}&limit=${limit}`;
       if (search.trim()) {
         query += `&search=${encodeURIComponent(search.trim())}`;
       }
       if (statusFilter !== '') {
         query += `&isActive=${statusFilter}`;
       }
+      if (roleFilter !== '') {
+        query += `&role=${roleFilter}`;
+      }
 
       const res = await axiosInstance.get(`/admin/users${query}`);
       if (res.data?.success) {
         setUsers(res.data.data.users);
-        setPagination(res.data.data.pagination);
+        setPagination(res.data.pagination || res.data.data.pagination);
       }
     } catch (err) {
       setToast({
@@ -54,12 +60,16 @@ export const AdminUsers = () => {
   };
 
   useEffect(() => {
-    fetchUsers(1);
-  }, [statusFilter]);
+    fetchUsers(page);
+  }, [page, statusFilter, roleFilter]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    fetchUsers(1);
+    if (page !== 1) {
+      resetPage();
+    } else {
+      fetchUsers(1);
+    }
   };
 
   const executeToggleStatus = async (user) => {
@@ -172,13 +182,35 @@ export const AdminUsers = () => {
 
           <div className="admin-users__status-filter-wrap">
             <span className="admin-users__status-label">
+              Role:
+            </span>
+            <div className="admin-users__status-select">
+              <Select
+                id="role-filter"
+                value={roleFilter}
+                onChange={(e) => {
+                  setRoleFilter(e.target.value);
+                  resetPage();
+                }}
+              >
+                <option value="">All Roles</option>
+                <option value="user">User</option>
+                <option value="moderator">Moderator</option>
+                <option value="admin">Admin</option>
+              </Select>
+            </div>
+
+            <span className="admin-users__status-label">
               Status:
             </span>
             <div className="admin-users__status-select">
               <Select
                 id="status-filter"
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  resetPage();
+                }}
               >
                 <option value="">All Accounts</option>
                 <option value="true">Active Only</option>
@@ -343,35 +375,15 @@ export const AdminUsers = () => {
           )}
 
           {/* Pagination Bar */}
-          {pagination.totalPages > 1 && (
-            <div className="admin-users__pagination-bar">
-              <div style={{ fontSize: '0.75rem', color: 'var(--color-gray-500)' }}>
-                Showing {users.length} of {pagination.total} registered users
-              </div>
-
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={pagination.page <= 1 || loading}
-                  onClick={() => fetchUsers(pagination.page - 1)}
-                >
-                  Previous
-                </Button>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-gray-700)', padding: '0 0.5rem' }}>
-                  Page {pagination.page} of {pagination.totalPages}
-                </span>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={pagination.page >= pagination.totalPages || loading}
-                  onClick={() => fetchUsers(pagination.page + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          )}
+          <Pagination
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            total={pagination.total}
+            limit={pagination.limit}
+            onPageChange={setPage}
+            disabled={loading}
+            itemLabel="registered users"
+          />
         </div>
 
         {/* Confirmation Dialog */}

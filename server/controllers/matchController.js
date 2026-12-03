@@ -2,16 +2,16 @@ const User = require('../models/User');
 const Skill = require('../models/Skill');
 const ExchangeRequest = require('../models/ExchangeRequest');
 const { calculateMatchScore } = require('../utils/matchingAlgorithm');
+const { parsePagination, buildPaginationMeta } = require('../utils/pagination');
 
 // @desc    Get compatible skill exchange matches for logged-in user
-// @route   GET /api/matches
+// @route   GET /api/v1/matches
 // @access  Private
 const getMatches = async (req, res, next) => {
   try {
-    const page = parseInt(req.query.page, 10) || 1;
-    const limit = parseInt(req.query.limit, 10) || 10;
+    const { page, limit, skip } = parsePagination(req.query, { defaultLimit: 10 });
     const minScore = parseInt(req.query.minScore, 10) || 0;
-    const { skill, category, availability } = req.query;
+    const { skill, category, availability, search = '', sort = '-score' } = req.query;
 
     // 1. Fetch current user with populated skills
     const currentUser = await User.findById(req.user._id)
@@ -68,6 +68,19 @@ const getMatches = async (req, res, next) => {
       candidateQuery.availability = availability;
     }
 
+    // Filter by search term (partner name/bio/location)
+    if (search && search.trim()) {
+      const safeSearch = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      candidateQuery.$and = candidateQuery.$and || [];
+      candidateQuery.$and.push({
+        $or: [
+          { name: { $regex: safeSearch, $options: 'i' } },
+          { bio: { $regex: safeSearch, $options: 'i' } },
+          { location: { $regex: safeSearch, $options: 'i' } },
+        ],
+      });
+    }
+
     const candidates = await User.find(candidateQuery)
       .select('-passwordHash')
       .populate('skillsOffered.skill', 'name category description')
@@ -98,20 +111,28 @@ const getMatches = async (req, res, next) => {
       }
     }
 
-    // Sort by compatibilityScore descending
-    matchedResults.sort((a, b) => b.compatibilityScore - a.compatibilityScore);
+    // Sort results
+    if (sort === 'rating' || sort === '-rating') {
+      matchedResults.sort((a, b) =>
+        sort === 'rating'
+          ? (a.user.avgRating || 0) - (b.user.avgRating || 0)
+          : (b.user.avgRating || 0) - (a.user.avgRating || 0)
+      );
+    } else if (sort === 'score') {
+      matchedResults.sort((a, b) => a.compatibilityScore - b.compatibilityScore);
+    } else {
+      matchedResults.sort((a, b) => b.compatibilityScore - a.compatibilityScore);
+    }
 
     // Apply pagination in-memory for scored results
     const totalMatches = matchedResults.length;
-    const startIndex = (page - 1) * limit;
-    const paginatedResults = matchedResults.slice(startIndex, startIndex + limit);
+    const paginatedResults = matchedResults.slice(skip, skip + limit);
+    const pagination = buildPaginationMeta(page, limit, totalMatches);
 
     res.status(200).json({
       success: true,
       count: paginatedResults.length,
-      total: totalMatches,
-      page,
-      pages: Math.ceil(totalMatches / limit) || 1,
+      pagination,
       data: {
         matches: paginatedResults,
       },

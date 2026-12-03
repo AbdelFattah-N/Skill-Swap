@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import axiosInstance from '../api/axiosInstance';
 import { MatchCard } from '../components/match/MatchCard';
-import { Toast, EmptyState, CardSkeleton, Select, Button } from '../components/common';
+import { Toast, EmptyState, CardSkeleton, Select, Button, Pagination } from '../components/common';
+import { usePagination } from '../hooks';
 import { Link } from 'react-router-dom';
 import { Sparkles, RefreshCw, ArrowLeftRight, AlertCircle } from 'lucide-react';
 import './Matches.css';
@@ -13,10 +14,14 @@ export const Matches = () => {
   const [error, setError] = useState('');
   const [toast, setToast] = useState(null);
 
+  const { page, limit, setPage, resetPage } = usePagination(1, 9);
+  const [pagination, setPagination] = useState({ page: 1, limit: 9, total: 0, totalPages: 1 });
+
   const [availableSkills, setAvailableSkills] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedSkill, setSelectedSkill] = useState('');
   const [selectedAvailability, setSelectedAvailability] = useState('');
+  const [minScore, setMinScore] = useState('');
   const [sentRequestUserIds, setSentRequestUserIds] = useState(new Set());
 
   const { data: categories = [] } = useQuery({
@@ -34,13 +39,19 @@ export const Matches = () => {
       const skillsRes = await axiosInstance.get('/skills');
       if (skillsRes.data?.success) setAvailableSkills(skillsRes.data.data.skills);
 
-      const params = {};
+      const params = { page, limit };
       if (selectedCategory) params.category = selectedCategory;
       if (selectedSkill) params.skill = selectedSkill;
       if (selectedAvailability) params.availability = selectedAvailability;
+      if (minScore) params.minScore = minScore;
 
       const matchesRes = await axiosInstance.get('/matches', { params });
-      if (matchesRes.data?.success) setMatches(matchesRes.data.data.matches);
+      if (matchesRes.data?.success) {
+        setMatches(matchesRes.data.data.matches);
+        if (matchesRes.data.pagination) {
+          setPagination(matchesRes.data.pagination);
+        }
+      }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load match suggestions');
     } finally {
@@ -50,7 +61,7 @@ export const Matches = () => {
 
   useEffect(() => {
     fetchFiltersAndMatches();
-  }, [selectedCategory, selectedSkill, selectedAvailability]);
+  }, [page, selectedCategory, selectedSkill, selectedAvailability, minScore]);
 
   const handleRequestSentSuccess = (userId) => {
     setSentRequestUserIds((prev) => new Set(prev).add(userId));
@@ -60,7 +71,7 @@ export const Matches = () => {
     });
   };
 
-  const hasFilters = selectedCategory || selectedSkill || selectedAvailability;
+  const hasFilters = selectedCategory || selectedSkill || selectedAvailability || minScore;
   const filteredSkillOptions = selectedCategory
     ? availableSkills.filter((s) => s.category === selectedCategory)
     : availableSkills;
@@ -93,6 +104,7 @@ export const Matches = () => {
               onChange={(e) => {
                 setSelectedCategory(e.target.value);
                 setSelectedSkill('');
+                resetPage();
               }}
             >
               <option value="">All Categories</option>
@@ -107,7 +119,10 @@ export const Matches = () => {
             <Select
               label="Filter by Skill"
               value={selectedSkill}
-              onChange={(e) => setSelectedSkill(e.target.value)}
+              onChange={(e) => {
+                setSelectedSkill(e.target.value);
+                resetPage();
+              }}
             >
               <option value="">All Skills</option>
               {filteredSkillOptions.map((s) => (
@@ -121,12 +136,30 @@ export const Matches = () => {
             <Select
               label="Filter by Availability"
               value={selectedAvailability}
-              onChange={(e) => setSelectedAvailability(e.target.value)}
+              onChange={(e) => {
+                setSelectedAvailability(e.target.value);
+                resetPage();
+              }}
             >
               <option value="">Any Availability</option>
               <option value="weekday-mornings">Weekday Mornings</option>
               <option value="weekday-evenings">Weekday Evenings</option>
               <option value="weekends">Weekends</option>
+            </Select>
+          </div>
+          <div className="matches-page__filter-col">
+            <Select
+              label="Min Compatibility"
+              value={minScore}
+              onChange={(e) => {
+                setMinScore(e.target.value);
+                resetPage();
+              }}
+            >
+              <option value="">Any Score</option>
+              <option value="25">25%+</option>
+              <option value="50">50%+</option>
+              <option value="75">75%+</option>
             </Select>
           </div>
           {hasFilters && (
@@ -137,6 +170,8 @@ export const Matches = () => {
                 setSelectedCategory('');
                 setSelectedSkill('');
                 setSelectedAvailability('');
+                setMinScore('');
+                resetPage();
               }}
               style={{ flexShrink: 0, alignSelf: 'flex-end', gap: '0.25rem' }}
             >
@@ -181,6 +216,8 @@ export const Matches = () => {
                   setSelectedCategory('');
                   setSelectedSkill('');
                   setSelectedAvailability('');
+                  setMinScore('');
+                  resetPage();
                 }
               : undefined,
           }}
@@ -188,7 +225,7 @@ export const Matches = () => {
       ) : (
         <>
           <p className="matches-page__count">
-            {matches.length} {matches.length === 1 ? 'match' : 'matches'} found
+            {pagination.total} {pagination.total === 1 ? 'match' : 'matches'} found
             {hasFilters && ' (filtered)'}
           </p>
           <div className="matches-page__grid">
@@ -200,6 +237,18 @@ export const Matches = () => {
                 isAlreadyRequested={sentRequestUserIds.has(match.user._id)}
               />
             ))}
+          </div>
+
+          <div style={{ marginTop: '1.25rem', borderRadius: 'var(--radius-xl)', overflow: 'hidden', border: '1px solid var(--color-gray-200)' }}>
+            <Pagination
+              page={pagination.page}
+              totalPages={pagination.totalPages}
+              total={pagination.total}
+              limit={pagination.limit}
+              onPageChange={setPage}
+              disabled={loading}
+              itemLabel="matches"
+            />
           </div>
         </>
       )}
