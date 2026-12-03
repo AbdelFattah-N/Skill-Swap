@@ -1,0 +1,9 @@
+[33mcommit 610b953b20b765aab25e39dfbae89e372049d836[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m
+Author: Abdelfattah <nof.acc55@gmail.com>
+Date:   Thu Dec 3 20:33:52 2026 +0200
+
+    fix: add Vercel SPA rewrites for client-side routing
+
+ client/vercel.json | 3 [32m+++[m
+ server/server.js   | 4 [32m++[m[31m--[m
+ 2 files changed, 5 insertions(+), 2 deletions(-)
