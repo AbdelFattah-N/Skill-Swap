@@ -3,16 +3,24 @@ import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { Spinner } from '../components/common/Spinner';
 
+const FullPageLoader = () => (
+  <div
+    style={{
+      display: 'flex',
+      justifyContent: 'center',
+      alignItems: 'center',
+      height: '100vh',
+      backgroundColor: 'var(--color-gray-50)',
+    }}
+  >
+    <Spinner size={36} />
+  </div>
+);
+
 export const ProtectedRoute = () => {
   const { isAuthenticated, loading } = useAuth();
 
-  if (loading) {
-    return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: 'var(--color-gray-50)' }}>
-        <Spinner size={36} />
-      </div>
-    );
-  }
+  if (loading) return <FullPageLoader />;
 
   return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
 };
@@ -20,50 +28,43 @@ export const ProtectedRoute = () => {
 /**
  * MemberRoute:
  * Only accessible by authenticated members with role === 'user'.
- * If an admin visits a member route (/matches, /requests, /sessions, /chat, /profile/*),
- * they are immediately redirected to /admin.
+ * Admin and moderator accounts are redirected to /admin.
  */
 export const MemberRoute = () => {
-  const { isAuthenticated, isAdmin, loading } = useAuth();
+  const { isAuthenticated, isStaff, loading } = useAuth();
 
-  if (loading) {
-    return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: 'var(--color-gray-50)' }}>
-        <Spinner size={36} />
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (isAdmin) {
-    return <Navigate to="/admin" replace />;
-  }
+  if (loading) return <FullPageLoader />;
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (isStaff) return <Navigate to="/admin" replace />;
 
   return <Outlet />;
 };
 
 /**
  * AdminRoute:
- * Only accessible by authenticated administrators (role === 'admin').
- * If a regular user visits an admin route (/admin/*), they are redirected to /matches.
+ * Accessible by both administrators and moderators (role === 'admin' | 'moderator').
+ * Regular users are redirected to /matches.
  */
 export const AdminRoute = () => {
-  const { isAuthenticated, isAdmin, loading } = useAuth();
+  const { isAuthenticated, isStaff, loading } = useAuth();
 
-  if (loading) {
-    return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: 'var(--color-gray-50)' }}>
-        <Spinner size={36} />
-      </div>
-    );
-  }
+  if (loading) return <FullPageLoader />;
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
 
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
+  return isStaff ? <Outlet /> : <Navigate to="/matches" replace />;
+};
 
-  return isAdmin ? <Outlet /> : <Navigate to="/matches" replace />;
+/**
+ * AdminOnlyRoute:
+ * Accessible strictly by role === 'admin' (e.g., /admin/categories).
+ * Moderators are redirected to /admin.
+ */
+export const AdminOnlyRoute = () => {
+  const { isAuthenticated, isAdmin, isStaff, loading } = useAuth();
+
+  if (loading) return <FullPageLoader />;
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (isAdmin) return <Outlet />;
+
+  return isStaff ? <Navigate to="/admin" replace /> : <Navigate to="/matches" replace />;
 };

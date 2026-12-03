@@ -8,7 +8,7 @@ import { Button, Input, Select, Textarea, Spinner, Toast, SkillLevelBadge } from
 import './EditProfile.css';
 
 export const EditProfile = () => {
-  const { user: authUser, login } = useAuth();
+  const { user: authUser, updateUser } = useAuth();
   const navigate = useNavigate();
 
   // Basic profile states
@@ -181,8 +181,7 @@ export const EditProfile = () => {
 
       if (res.data?.success) {
         const updatedUser = res.data.data.user;
-        const currentToken = localStorage.getItem('skillswap_token');
-        login(currentToken, updatedUser);
+        updateUser(updatedUser);
 
         setToast({ message: 'Profile updated successfully!', type: 'success' });
         setTimeout(() => {

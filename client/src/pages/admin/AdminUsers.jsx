@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, X, Users, Shield, Star } from 'lucide-react';
 import axiosInstance from '../../api/axiosInstance';
+import { useAuth } from '../../hooks/useAuth';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import { Button, Input, Select, Toast, ConfirmDialog, TableRowSkeleton } from '../../components/common';
 import './AdminUsers.css';
 
 export const AdminUsers = () => {
+  const { isAdmin } = useAuth();
   const [users, setUsers] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 15, total: 0, totalPages: 1 });
   const [search, setSearch] = useState('');
@@ -96,8 +98,7 @@ export const AdminUsers = () => {
     });
   };
 
-  const executeRoleChange = async (user) => {
-    const newRole = user.role === 'admin' ? 'user' : 'admin';
+  const executeRoleChange = async (user, newRole) => {
     setActionLoading(user._id);
     try {
       const res = await axiosInstance.patch(`/admin/users/${user._id}/role`, { role: newRole });
@@ -118,17 +119,16 @@ export const AdminUsers = () => {
     }
   };
 
-  const handleRoleChange = (user) => {
-    const isPromoting = user.role !== 'admin';
+  const handleRoleChange = (user, newRole) => {
+    if (!newRole || newRole === user.role) return;
+    const isPromoting = newRole !== 'user';
     setConfirmState({
       isOpen: true,
-      title: isPromoting ? 'Promote to Administrator' : 'Demote to Regular User',
-      message: isPromoting
-        ? `Grant administrator privileges to ${user.name}? They will have full access to manage users, skills, and platform metrics.`
-        : `Revoke administrator access for ${user.name} and return them to the standard User role?`,
-      confirmText: isPromoting ? 'Promote to Admin' : 'Demote to User',
+      title: `Change Role to ${newRole.charAt(0).toUpperCase() + newRole.slice(1)}`,
+      message: `Are you sure you want to change ${user.name}'s role from '${user.role}' to '${newRole}'?`,
+      confirmText: `Set as ${newRole}`,
       variant: isPromoting ? 'primary' : 'danger',
-      onConfirm: () => executeRoleChange(user),
+      onConfirm: () => executeRoleChange(user, newRole),
     });
   };
 
@@ -302,29 +302,36 @@ export const AdminUsers = () => {
 
                         <td className="admin-users__td admin-users__td-edge admin-users__actions-cell">
                           <div className="admin-users__actions-wrap">
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              disabled={isBusy}
-                              onClick={() => handleRoleChange(u)}
-                              style={{ fontSize: '0.75rem', padding: '0.375rem 0.625rem' }}
-                            >
-                              {u.role === 'admin' ? 'Demote to User' : 'Make Admin'}
-                            </Button>
+                            {isAdmin && (
+                              <Select
+                                id={`role-select-${u._id}`}
+                                value={u.role}
+                                disabled={isBusy}
+                                onChange={(e) => handleRoleChange(u, e.target.value)}
+                                aria-label={`Role for ${u.name}`}
+                                style={{ fontSize: '0.75rem', height: '2rem', padding: '0 1.75rem 0 0.5rem', minWidth: '7rem' }}
+                              >
+                                <option value="user">user</option>
+                                <option value="moderator">moderator</option>
+                                <option value="admin">admin</option>
+                              </Select>
+                            )}
 
-                            <Button
-                              variant={u.isActive ? 'danger' : 'primary'}
-                              size="sm"
-                              disabled={isBusy}
-                              onClick={() => handleToggleStatus(u)}
-                              style={{
-                                fontSize: '0.75rem',
-                                padding: '0.375rem 0.625rem',
-                                ...(!u.isActive ? { backgroundColor: 'var(--color-success)', borderColor: 'var(--color-success)' } : {}),
-                              }}
-                            >
-                              {u.isActive ? 'Deactivate' : 'Activate'}
-                            </Button>
+                            {(isAdmin || u.role === 'user') && (
+                              <Button
+                                variant={u.isActive ? 'danger' : 'primary'}
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={() => handleToggleStatus(u)}
+                                style={{
+                                  fontSize: '0.75rem',
+                                  padding: '0.375rem 0.625rem',
+                                  ...(!u.isActive ? { backgroundColor: 'var(--color-success)', borderColor: 'var(--color-success)' } : {}),
+                                }}
+                              >
+                                {u.isActive ? 'Deactivate' : 'Activate'}
+                              </Button>
+                            )}
                           </div>
                         </td>
                       </tr>

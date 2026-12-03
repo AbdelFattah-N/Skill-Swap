@@ -11,6 +11,8 @@ const {
   createSkill,
   updateSkill,
   deleteSkill,
+  getAdminReviews,
+  toggleReviewVisibility,
 } = require('../controllers/adminController');
 const {
   getAdminCategories,
@@ -24,10 +26,10 @@ const validate = require('../middleware/validateMiddleware');
 
 const router = express.Router();
 
-// Apply protect + authorize('admin') to all admin routes
-router.use(protect, authorize('admin'));
+// All admin portal routes require authentication + admin or moderator role
+router.use(protect, authorize('admin', 'moderator'));
 
-// Stats
+// Stats (read-only for both admin and moderator)
 router.get('/stats', getAdminStats);
 
 // User Management
@@ -37,17 +39,18 @@ router.patch('/users/:id/deactivate', deactivateUser);
 router.patch('/users/:id/activate', activateUser);
 router.patch(
   '/users/:id/role',
+  authorize('admin'),
   validate([
     body('role')
       .notEmpty()
       .withMessage('Role is required')
-      .isIn(['admin', 'user'])
-      .withMessage("Role must be 'admin' or 'user'"),
+      .isIn(['admin', 'moderator', 'user'])
+      .withMessage("Role must be 'admin', 'moderator', or 'user'"),
   ]),
   changeUserRole
 );
 
-// Skill Management (CRUD)
+// Skill Management (CRUD; delete is admin-only)
 const skillValidation = [
   body('name')
     .notEmpty()
@@ -68,9 +71,9 @@ const skillValidation = [
 router.get('/skills', getAdminSkills);
 router.post('/skills', validate(skillValidation), createSkill);
 router.put('/skills/:id', updateSkill);
-router.delete('/skills/:id', deleteSkill);
+router.delete('/skills/:id', authorize('admin'), deleteSkill);
 
-// Category Management (CRUD)
+// Category Management (GET for staff; mutations admin-only)
 const categoryCreateValidation = [
   body('name')
     .trim()
@@ -102,12 +105,24 @@ const categoryUpdateValidation = [
 ];
 
 router.get('/categories', getAdminCategories);
-router.post('/categories', validate(categoryCreateValidation), createCategory);
-router.put('/categories/:id', validate(categoryUpdateValidation), updateCategory);
+router.post('/categories', authorize('admin'), validate(categoryCreateValidation), createCategory);
+router.put('/categories/:id', authorize('admin'), validate(categoryUpdateValidation), updateCategory);
 router.delete(
   '/categories/:id',
+  authorize('admin'),
   validate([param('id').isMongoId().withMessage('Invalid category ID')]),
   deleteCategory
+);
+
+// Review Moderation (admin + moderator)
+router.get('/reviews', getAdminReviews);
+router.patch(
+  '/reviews/:id/visibility',
+  validate([
+    param('id').isMongoId().withMessage('Invalid review ID'),
+    body('isHidden').optional().isBoolean().withMessage('isHidden must be a boolean'),
+  ]),
+  toggleReviewVisibility
 );
 
 module.exports = router;

@@ -38,10 +38,11 @@ export const Login = () => {
     try {
       const res = await axiosInstance.post('/auth/login', formData);
       if (res.data?.success) {
-        const { token, user } = res.data.data;
-        login(token, user);
+        const { user } = res.data.data;
+        login(user);
         setToast({ message: 'Login successful! Welcome back.', type: 'success' });
-        const target = user?.role === 'admin' ? '/admin' : '/matches';
+        const target =
+          user?.role === 'admin' || user?.role === 'moderator' ? '/admin' : '/matches';
         setTimeout(() => navigate(target), 500);
       }
     } catch (err) {

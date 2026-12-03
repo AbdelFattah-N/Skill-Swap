@@ -11,6 +11,7 @@ import {
   Users,
   Tags,
   FolderKanban,
+  MessageSquareWarning,
   LogOut,
   Menu,
   X,
@@ -22,7 +23,7 @@ import axiosInstance from '../../api/axiosInstance';
 import './Sidebar.css';
 
 export const Sidebar = () => {
-  const { user, isAdmin, logout } = useAuth();
+  const { user, isAdmin, isStaff, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -48,7 +49,7 @@ export const Sidebar = () => {
 
   // Fetch count badges for member role (pending received requests)
   useEffect(() => {
-    if (!isAdmin && user) {
+    if (!isStaff && user) {
       let isMounted = true;
       const fetchBadgeCounts = async () => {
         try {
@@ -67,7 +68,7 @@ export const Sidebar = () => {
         isMounted = false;
       };
     }
-  }, [isAdmin, user, location.pathname]);
+  }, [isStaff, user, location.pathname]);
 
   const handleLogout = () => {
     logout();
@@ -90,14 +91,17 @@ export const Sidebar = () => {
     { name: 'Edit Profile', path: '/profile/edit', icon: Pencil },
   ];
 
-  const adminLinks = [
+  const staffLinks = [
     { name: 'Dashboard', path: '/admin', icon: LayoutDashboard },
     { name: 'Users', path: '/admin/users', icon: Users },
     { name: 'Skills', path: '/admin/skills', icon: Tags },
-    { name: 'Categories', path: '/admin/categories', icon: FolderKanban },
+    ...(isAdmin ? [{ name: 'Categories', path: '/admin/categories', icon: FolderKanban }] : []),
+    { name: 'Reviews', path: '/admin/reviews', icon: MessageSquareWarning },
   ];
 
-  const linksToRender = isAdmin ? adminLinks : memberLinks;
+  const linksToRender = isStaff ? staffLinks : memberLinks;
+  const staffBadgeText = isAdmin ? 'Admin' : 'Moderator';
+  const roleLabel = isAdmin ? 'Administrator' : isStaff ? 'Moderator' : 'Member';
 
   // Render navigation items
   const renderNavLinks = (isCollapsed = false) => (
@@ -163,7 +167,7 @@ export const Sidebar = () => {
       >
         <div
           className={`sidebar-user__avatar ${
-            isAdmin ? 'sidebar-user__avatar--admin' : ''
+            isStaff ? 'sidebar-user__avatar--admin' : ''
           }`}
           title={user?.name || 'User'}
         >
@@ -176,7 +180,7 @@ export const Sidebar = () => {
               {user?.name || 'User'}
             </p>
             <p className="sidebar-user__role">
-              {isAdmin ? 'Administrator' : 'Member'}
+              {roleLabel}
             </p>
           </div>
         )}
@@ -208,9 +212,9 @@ export const Sidebar = () => {
           <span>
             Skill<span style={{ color: 'var(--color-primary)' }}>Swap</span>
           </span>
-          {isAdmin && (
+          {isStaff && (
             <span className="sidebar__admin-pill">
-              Admin
+              {staffBadgeText}
             </span>
           )}
         </Link>
@@ -256,9 +260,9 @@ export const Sidebar = () => {
                 <span>
                   Skill<span style={{ color: 'var(--color-primary)' }}>Swap</span>
                 </span>
-                {isAdmin && (
+                {isStaff && (
                   <span className="sidebar__admin-pill">
-                    Admin
+                    {staffBadgeText}
                   </span>
                 )}
               </Link>
@@ -321,10 +325,10 @@ export const Sidebar = () => {
               Skill<span style={{ color: 'var(--color-primary)' }}>Swap</span>
             </span>
           </Link>
-          {isAdmin && (
+          {isStaff && (
             <span className="sidebar__admin-pill" style={{ marginLeft: 'auto' }}>
               <Shield size={10} />
-              Admin
+              {staffBadgeText}
             </span>
           )}
         </div>
@@ -345,10 +349,10 @@ export const Sidebar = () => {
       >
         <div
           className={`sidebar-bottom-bar__grid ${
-            isAdmin ? 'sidebar-bottom-bar__grid--3' : 'sidebar-bottom-bar__grid--5'
+            isStaff ? 'sidebar-bottom-bar__grid--3' : 'sidebar-bottom-bar__grid--5'
           }`}
         >
-          {isAdmin ? (
+          {isStaff ? (
             <>
               <NavLink
                 to="/admin"

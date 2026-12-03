@@ -1,9 +1,46 @@
 const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const env = require('../config/env');
 const generateToken = require('../utils/generateToken');
 
+const parseExpireMs = (expireStr) => {
+  const match = /^(\d+)([dhm])$/.exec(String(expireStr || '7d').trim());
+  if (!match) return 7 * 24 * 60 * 60 * 1000;
+  const val = Number(match[1]);
+  const unit = match[2];
+  if (unit === 'd') return val * 24 * 60 * 60 * 1000;
+  if (unit === 'h') return val * 60 * 60 * 1000;
+  return val * 60 * 1000;
+};
+
+const getCookieOptions = () => ({
+  httpOnly: true,
+  secure: env.COOKIE_SECURE,
+  sameSite: env.COOKIE_SAMESITE,
+  maxAge: parseExpireMs(env.JWT_EXPIRE),
+  path: '/',
+});
+
+const sanitizeUserPayload = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  avatar: user.avatar,
+  bio: user.bio,
+  location: user.location,
+  availability: user.availability,
+  skillsOffered: user.skillsOffered,
+  skillsWanted: user.skillsWanted,
+  avgRating: user.avgRating,
+  totalReviews: user.totalReviews,
+  isActive: user.isActive,
+  createdAt: user.createdAt,
+});
+
 // @desc    Register a new user
-// @route   POST /api/auth/register
+// @route   POST /api/v1/auth/register
 // @access  Public
 const registerUser = async (req, res, next) => {
   try {
@@ -29,27 +66,12 @@ const registerUser = async (req, res, next) => {
     });
 
     const token = generateToken(user._id, user.role);
+    res.cookie('accessToken', token, getCookieOptions());
 
     res.status(201).json({
       success: true,
       data: {
-        token,
-        user: {
-          _id: user._id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          avatar: user.avatar,
-          bio: user.bio,
-          location: user.location,
-          availability: user.availability,
-          skillsOffered: user.skillsOffered,
-          skillsWanted: user.skillsWanted,
-          avgRating: user.avgRating,
-          totalReviews: user.totalReviews,
-          isActive: user.isActive,
-          createdAt: user.createdAt,
-        },
+        user: sanitizeUserPayload(user),
       },
     });
   } catch (error) {
@@ -57,8 +79,8 @@ const registerUser = async (req, res, next) => {
   }
 };
 
-// @desc    Authenticate user & get token
-// @route   POST /api/auth/login
+// @desc    Authenticate user & set HTTP-only cookie
+// @route   POST /api/v1/auth/login
 // @access  Public
 const loginUser = async (req, res, next) => {
   try {
@@ -88,27 +110,12 @@ const loginUser = async (req, res, next) => {
     }
 
     const token = generateToken(user._id, user.role);
+    res.cookie('accessToken', token, getCookieOptions());
 
     res.status(200).json({
       success: true,
       data: {
-        token,
-        user: {
-          _id: user._id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          avatar: user.avatar,
-          bio: user.bio,
-          location: user.location,
-          availability: user.availability,
-          skillsOffered: user.skillsOffered,
-          skillsWanted: user.skillsWanted,
-          avgRating: user.avgRating,
-          totalReviews: user.totalReviews,
-          isActive: user.isActive,
-          createdAt: user.createdAt,
-        },
+        user: sanitizeUserPayload(user),
       },
     });
   } catch (error) {
@@ -116,16 +123,95 @@ const loginUser = async (req, res, next) => {
   }
 };
 
-// @desc    Get current logged in user
-// @route   GET /api/auth/me
-// @access  Private
-const getMe = async (req, res, next) => {
+// @desc    Logout user & clear HTTP-only cookie
+// @route   POST /api/v1/auth/logout
+// @access  Public
+const logoutUser = async (req, res) => {
+  res.clearCookie('accessToken', {
+    httpOnly: true,
+    secure: env.COOKIE_SECURE,
+    sameSite: env.COOKIE_SAMESITE,
+    path: '/',
+  });
+
+  res.status(200).json({
+    success: true,
+    message: 'Logged out successfully',
+  });
+};
+
+// @desc    Get current logged in user (returns user: null when unauthenticated)
+// @route   GET /api/v1/auth/me
+// @access  Public
+const getMe = async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+
+  const token = req.cookies?.accessToken;
+  if (!token) {
+    return res.status(200).json({
+      success: true,
+      data: {
+        user: null,
+      },
+    });
+  }
+
   try {
-    // req.user was populated by protect middleware without passwordHash
+    const decoded = jwt.verify(token, env.JWT_SECRET);
+    const user = await User.findById(decoded.id).select('-passwordHash');
+
+    if (!user || !user.isActive) {
+      res.clearCookie('accessToken', {
+        httpOnly: true,
+        secure: env.COOKIE_SECURE,
+        sameSite: env.COOKIE_SAMESITE,
+        path: '/',
+      });
+      return res.status(200).json({
+        success: true,
+        data: {
+          user: null,
+        },
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        user,
+      },
+    });
+  } catch {
+    res.clearCookie('accessToken', {
+      httpOnly: true,
+      secure: env.COOKIE_SECURE,
+      sameSite: env.COOKIE_SAMESITE,
+      path: '/',
+    });
+    return res.status(200).json({
+      success: true,
+      data: {
+        user: null,
+      },
+    });
+  }
+};
+
+// @desc    Issue short-lived Socket.IO fallback token for cross-origin handshakes
+// @route   GET /api/v1/auth/socket-token
+// @access  Private
+const getSocketToken = async (req, res, next) => {
+  try {
+    const socketToken = jwt.sign(
+      { id: req.user._id, role: req.user.role, purpose: 'socket' },
+      env.JWT_SECRET,
+      { expiresIn: '60s' }
+    );
+
     res.status(200).json({
       success: true,
       data: {
-        user: req.user,
+        socketToken,
       },
     });
   } catch (error) {
@@ -136,5 +222,7 @@ const getMe = async (req, res, next) => {
 module.exports = {
   registerUser,
   loginUser,
+  logoutUser,
   getMe,
+  getSocketToken,
 };

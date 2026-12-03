@@ -29,6 +29,10 @@ const reviewSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    isHidden: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,

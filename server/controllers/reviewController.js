@@ -2,10 +2,10 @@ const Review = require('../models/Review');
 const Session = require('../models/Session');
 const User = require('../models/User');
 
-// Helper to recalculate user rating metrics
+// Helper to recalculate user rating metrics (excludes hidden reviews)
 const recalculateUserRating = async (userId) => {
   const stats = await Review.aggregate([
-    { $match: { reviewee: userId } },
+    { $match: { reviewee: userId, isHidden: { $ne: true } } },
     {
       $group: {
         _id: '$reviewee',
@@ -143,7 +143,7 @@ const getUserReviews = async (req, res, next) => {
       });
     }
 
-    const reviews = await Review.find({ reviewee: userId })
+    const reviews = await Review.find({ reviewee: userId, isHidden: { $ne: true } })
       .populate('reviewer', 'name avatar location')
       .populate({
         path: 'session',
@@ -200,6 +200,7 @@ const getMyReviews = async (req, res, next) => {
 };
 
 module.exports = {
+  recalculateUserRating,
   createReview,
   getUserReviews,
   getSessionReview,

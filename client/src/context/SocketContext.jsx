@@ -1,16 +1,17 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
+import axiosInstance from '../api/axiosInstance';
 import { useAuth } from '../hooks/useAuth';
 
 export const SocketContext = createContext(null);
 
 export const SocketProvider = ({ children }) => {
-  const { token, isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const [socket, setSocket] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated || !token) {
+    if (!isAuthenticated || !user?._id) {
       if (socket) {
         socket.disconnect();
         setSocket(null);
@@ -19,10 +20,11 @@ export const SocketProvider = ({ children }) => {
       return;
     }
 
-    const socketUrl = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
+    const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
+    let fallbackAttempted = false;
 
     const newSocket = io(socketUrl, {
-      auth: { token },
+      withCredentials: true,
       transports: ['websocket', 'polling'],
       reconnectionAttempts: 5,
       reconnectionDelay: 1000,
@@ -36,9 +38,24 @@ export const SocketProvider = ({ children }) => {
       setIsConnected(false);
     });
 
-    newSocket.on('connect_error', (err) => {
+    newSocket.on('connect_error', async (err) => {
       console.warn('Socket connection error:', err.message);
       setIsConnected(false);
+
+      // Cross-site cookie fallback: request a short-lived socket token once
+      if (!fallbackAttempted && err.message?.includes('Authentication error')) {
+        fallbackAttempted = true;
+        try {
+          const res = await axiosInstance.get('/auth/socket-token');
+          const socketToken = res.data?.data?.socketToken;
+          if (socketToken) {
+            newSocket.auth = { token: socketToken };
+            newSocket.connect();
+          }
+        } catch {
+          // Ignore fallback failure; user may be logged out
+        }
+      }
     });
 
     setSocket(newSocket);
@@ -46,7 +63,7 @@ export const SocketProvider = ({ children }) => {
     return () => {
       newSocket.disconnect();
     };
-  }, [token, isAuthenticated]);
+  }, [isAuthenticated, user?._id]);
 
   return (
     <SocketContext.Provider value={{ socket, isConnected }}>

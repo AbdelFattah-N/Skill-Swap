@@ -3,6 +3,8 @@ const Skill = require('../models/Skill');
 const Category = require('../models/Category');
 const ExchangeRequest = require('../models/ExchangeRequest');
 const Session = require('../models/Session');
+const Review = require('../models/Review');
+const { recalculateUserRating } = require('./reviewController');
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -147,73 +149,90 @@ const getUserById = async (req, res, next) => {
   }
 };
 
-// @desc    Deactivate a user account
-// @route   PATCH /api/admin/users/:id/deactivate
-// @access  Private/Admin
+// @desc    Deactivate a user account (admin: any non-self; moderator: regular users only)
+// @route   PATCH /api/v1/admin/users/:id/deactivate
+// @access  Private/Admin,Moderator
 const deactivateUser = async (req, res, next) => {
   try {
-    const user = await User.findByIdAndUpdate(
-      req.params.id,
-      { isActive: false },
-      { new: true }
-    ).select('-passwordHash');
-
-    if (!user) {
+    const targetUser = await User.findById(req.params.id).select('-passwordHash');
+    if (!targetUser) {
       return res.status(404).json({
         success: false,
         message: 'User not found',
       });
     }
+
+    if (targetUser._id.equals(req.user._id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot deactivate your own account',
+      });
+    }
+
+    if (req.user.role === 'moderator' && targetUser.role !== 'user') {
+      return res.status(403).json({
+        success: false,
+        message: 'Moderators can only deactivate regular user accounts',
+      });
+    }
+
+    targetUser.isActive = false;
+    await targetUser.save();
 
     res.status(200).json({
       success: true,
       message: 'User account deactivated successfully',
-      data: user,
+      data: targetUser,
     });
   } catch (error) {
     next(error);
   }
 };
 
-// @desc    Activate a user account
-// @route   PATCH /api/admin/users/:id/activate
-// @access  Private/Admin
+// @desc    Activate a user account (admin: any; moderator: regular users only)
+// @route   PATCH /api/v1/admin/users/:id/activate
+// @access  Private/Admin,Moderator
 const activateUser = async (req, res, next) => {
   try {
-    const user = await User.findByIdAndUpdate(
-      req.params.id,
-      { isActive: true },
-      { new: true }
-    ).select('-passwordHash');
-
-    if (!user) {
+    const targetUser = await User.findById(req.params.id).select('-passwordHash');
+    if (!targetUser) {
       return res.status(404).json({
         success: false,
         message: 'User not found',
       });
     }
 
+    if (req.user.role === 'moderator' && targetUser.role !== 'user') {
+      return res.status(403).json({
+        success: false,
+        message: 'Moderators can only activate regular user accounts',
+      });
+    }
+
+    targetUser.isActive = true;
+    await targetUser.save();
+
     res.status(200).json({
       success: true,
       message: 'User account activated successfully',
-      data: user,
+      data: targetUser,
     });
   } catch (error) {
     next(error);
   }
 };
 
-// @desc    Change user role (user/admin)
-// @route   PATCH /api/admin/users/:id/role
+// @desc    Change user role (user/moderator/admin)
+// @route   PATCH /api/v1/admin/users/:id/role
 // @access  Private/Admin
 const changeUserRole = async (req, res, next) => {
   try {
     const { role } = req.body;
 
-    if (!role || !['user', 'admin'].includes(role)) {
+    if (!role || !['user', 'moderator', 'admin'].includes(role)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid role. Role must be either 'user' or 'admin'",
+        message: "Invalid role. Role must be 'user', 'moderator', or 'admin'",
       });
     }
 
@@ -439,6 +458,82 @@ const deleteSkill = async (req, res, next) => {
   }
 };
 
+// @desc    List all reviews for moderation
+// @route   GET /api/v1/admin/reviews
+// @access  Private/Admin,Moderator
+const getAdminReviews = async (req, res, next) => {
+  try {
+    const { rating, isHidden } = req.query;
+    const query = {};
+
+    if (rating !== undefined && rating !== '') {
+      query.rating = Number(rating);
+    }
+
+    if (isHidden !== undefined && isHidden !== '') {
+      query.isHidden = isHidden === 'true';
+    }
+
+    const reviews = await Review.find(query)
+      .populate('reviewer', 'name email avatar')
+      .populate('reviewee', 'name email avatar')
+      .populate({
+        path: 'session',
+        select: 'skill scheduledAt',
+        populate: { path: 'skill', select: 'name category' },
+      })
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: reviews.length,
+      data: reviews,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Hide or unhide a review (excludes hidden reviews from public lists & avgRating)
+// @route   PATCH /api/v1/admin/reviews/:id/visibility
+// @access  Private/Admin,Moderator
+const toggleReviewVisibility = async (req, res, next) => {
+  try {
+    const review = await Review.findById(req.params.id);
+    if (!review) {
+      return res.status(404).json({
+        success: false,
+        message: 'Review not found',
+      });
+    }
+
+    const nextHidden =
+      typeof req.body.isHidden === 'boolean' ? req.body.isHidden : !review.isHidden;
+
+    review.isHidden = nextHidden;
+    await review.save();
+
+    await recalculateUserRating(review.reviewee);
+
+    const populated = await Review.findById(review._id)
+      .populate('reviewer', 'name email avatar')
+      .populate('reviewee', 'name email avatar')
+      .populate({
+        path: 'session',
+        select: 'skill scheduledAt',
+        populate: { path: 'skill', select: 'name category' },
+      });
+
+    res.status(200).json({
+      success: true,
+      message: nextHidden ? 'Review hidden from public profiles' : 'Review restored to public profiles',
+      data: populated,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getAdminStats,
   getAllUsers,
@@ -450,4 +545,6 @@ module.exports = {
   createSkill,
   updateSkill,
   deleteSkill,
+  getAdminReviews,
+  toggleReviewVisibility,
 };

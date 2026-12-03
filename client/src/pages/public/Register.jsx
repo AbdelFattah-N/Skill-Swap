@@ -45,8 +45,8 @@ export const Register = () => {
         password: formData.password,
       });
       if (res.data?.success) {
-        const { token, user } = res.data.data;
-        login(token, user);
+        const { user } = res.data.data;
+        login(user);
         setToast({ message: 'Account created! Welcome to SkillSwap.', type: 'success' });
         setTimeout(() => navigate('/matches'), 500);
       }

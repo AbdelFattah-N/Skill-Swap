@@ -1,15 +1,15 @@
 const http = require('http');
 const express = require('express');
-const dotenv = require('dotenv');
+const mongoose = require('mongoose');
 const cors = require('cors');
+const cookieParser = require('cookie-parser');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+const env = require('./config/env');
 const connectDB = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
+const csrfProtect = require('./middleware/csrfMiddleware');
 const initSocket = require('./socket');
-
-// Load environment variables
-dotenv.config();
 
 // Connect to MongoDB
 connectDB();
@@ -18,10 +18,10 @@ const app = express();
 const server = http.createServer(app);
 
 // Cross-Origin Resource Sharing
-const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+const corsOrigin = env.ALLOWED_ORIGINS.length > 0 ? env.ALLOWED_ORIGINS : false;
 
 // Initialize Socket.io with HTTP server
-const io = initSocket(server, clientUrl);
+const io = initSocket(server, corsOrigin);
 app.set('io', io);
 
 // Security middleware
@@ -29,19 +29,21 @@ app.use(helmet());
 
 app.use(
   cors({
-    origin: clientUrl,
+    origin: corsOrigin,
     credentials: true,
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
   })
 );
 
-// Body parser
+// Cookie & Body parsers
+app.use(cookieParser());
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
 // Global rate limiting: 100 requests per 15 minutes (relaxed in development)
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: process.env.NODE_ENV === 'production' ? 100 : 5000,
+  max: env.NODE_ENV === 'production' ? 100 : 5000,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -54,7 +56,7 @@ app.use('/api', globalLimiter);
 // Auth rate limiting: 10 requests per 15 minutes (relaxed in development)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: process.env.NODE_ENV === 'production' ? 10 : 500,
+  max: env.NODE_ENV === 'production' ? 10 : 500,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -62,35 +64,41 @@ const authLimiter = rateLimit({
     message: 'Too many authentication attempts, please try again after 15 minutes.',
   },
 });
-app.use('/api/auth/login', authLimiter);
-app.use('/api/auth/register', authLimiter);
+app.use('/api/v1/auth/login', authLimiter);
+app.use('/api/v1/auth/register', authLimiter);
 
-// Health check endpoint
+// Health check endpoint (public, unversioned)
 app.get('/api/health', (req, res) => {
-  res.status(200).json({ status: 'ok', timestamp: new Date() });
+  res.status(200).json({
+    status: 'ok',
+    uptime: Math.floor(process.uptime()),
+    timestamp: new Date().toISOString(),
+    db: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+  });
 });
 
-// Routes
-app.use('/api/auth', require('./routes/authRoutes'));
-app.use('/api/categories', require('./routes/categoryRoutes'));
-app.use('/api/skills', require('./routes/skillRoutes'));
-app.use('/api/users', require('./routes/userRoutes'));
-app.use('/api/matches', require('./routes/matchRoutes'));
-app.use('/api/requests', require('./routes/requestRoutes'));
-app.use('/api/conversations', require('./routes/conversationRoutes'));
-app.use('/api/messages', require('./routes/messageRoutes'));
-app.use('/api/sessions', require('./routes/sessionRoutes'));
-app.use('/api/reviews', require('./routes/reviewRoutes'));
-app.use('/api/admin', require('./routes/adminRoutes'));
+// Versioned API v1 Routes (CSRF header check on state-changing requests)
+app.use('/api/v1', csrfProtect);
+app.use('/api/v1/auth', require('./routes/authRoutes'));
+app.use('/api/v1/categories', require('./routes/categoryRoutes'));
+app.use('/api/v1/skills', require('./routes/skillRoutes'));
+app.use('/api/v1/users', require('./routes/userRoutes'));
+app.use('/api/v1/matches', require('./routes/matchRoutes'));
+app.use('/api/v1/requests', require('./routes/requestRoutes'));
+app.use('/api/v1/conversations', require('./routes/conversationRoutes'));
+app.use('/api/v1/messages', require('./routes/messageRoutes'));
+app.use('/api/v1/sessions', require('./routes/sessionRoutes'));
+app.use('/api/v1/reviews', require('./routes/reviewRoutes'));
+app.use('/api/v1/admin', require('./routes/adminRoutes'));
 
 // 404 & Error Handler
 app.use(notFound);
 app.use(errorHandler);
 
-const PORT = process.env.PORT || 5000;
+const PORT = env.PORT;
 
 server.listen(PORT, () => {
-  console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
+  console.log(`Server running in ${env.NODE_ENV} mode on port ${PORT}`);
 });
 
 module.exports = { app, server, io };

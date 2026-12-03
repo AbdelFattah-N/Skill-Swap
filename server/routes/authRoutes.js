@@ -3,7 +3,9 @@ const { body } = require('express-validator');
 const {
   registerUser,
   loginUser,
+  logoutUser,
   getMe,
+  getSocketToken,
 } = require('../controllers/authController');
 const { protect } = require('../middleware/authMiddleware');
 const validate = require('../middleware/validateMiddleware');
@@ -46,6 +48,8 @@ const loginValidation = [
 
 router.post('/register', validate(registerValidation), registerUser);
 router.post('/login', validate(loginValidation), loginUser);
-router.get('/me', protect, getMe);
+router.post('/logout', logoutUser);
+router.get('/me', getMe);
+router.get('/socket-token', protect, getSocketToken);
 
 module.exports = router;

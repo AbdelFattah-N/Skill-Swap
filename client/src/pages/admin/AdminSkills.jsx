@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, Plus, Edit2, Trash2, GraduationCap, X } from 'lucide-react';
 import axiosInstance from '../../api/axiosInstance';
+import { useAuth } from '../../hooks/useAuth';
 import { AdminLayout } from '../../components/admin/AdminLayout';
 import {
   Button,
@@ -18,6 +19,7 @@ import './AdminSkills.css';
 const PAGE_SIZE = 10;
 
 export const AdminSkills = () => {
+  const { isAdmin } = useAuth();
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState('');
@@ -381,16 +383,18 @@ export const AdminSkills = () => {
                             <Edit2 style={{ width: '0.875rem', height: '0.875rem' }} />
                             Edit
                           </Button>
-                          <Button
-                            variant="danger"
-                            size="sm"
-                            onClick={() => promptDeleteSkill(s)}
-                            style={{ fontSize: '0.75rem', padding: '0.375rem 0.625rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
-                            title={s.usageCount > 0 ? 'Cannot delete skill in active user profiles' : 'Delete skill'}
-                          >
-                            <Trash2 style={{ width: '0.875rem', height: '0.875rem' }} />
-                            Delete
-                          </Button>
+                          {isAdmin && (
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              onClick={() => promptDeleteSkill(s)}
+                              style={{ fontSize: '0.75rem', padding: '0.375rem 0.625rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
+                              title={s.usageCount > 0 ? 'Cannot delete skill in active user profiles' : 'Delete skill'}
+                            >
+                              <Trash2 style={{ width: '0.875rem', height: '0.875rem' }} />
+                              Delete
+                            </Button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -455,16 +459,18 @@ export const AdminSkills = () => {
                 <label htmlFor="skill-category-select" className="admin-skills__category-label">
                   Category <span className="admin-skills__category-required">*</span>
                 </label>
-                <button
-                  type="button"
-                  className="admin-skills__new-cat-link"
-                  onClick={() => {
-                    setShowQuickCat((prev) => !prev);
-                    setQuickCatError('');
-                  }}
-                >
-                  {showQuickCat ? 'Cancel new category' : '+ New category'}
-                </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    className="admin-skills__new-cat-link"
+                    onClick={() => {
+                      setShowQuickCat((prev) => !prev);
+                      setQuickCatError('');
+                    }}
+                  >
+                    {showQuickCat ? 'Cancel new category' : '+ New category'}
+                  </button>
+                )}
               </div>
 
               <Select
