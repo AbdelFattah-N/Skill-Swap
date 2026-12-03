@@ -41,7 +41,7 @@ const reviewSchema = new mongoose.Schema(
 
 // One review per reviewer per session
 reviewSchema.index({ reviewer: 1, session: 1 }, { unique: true });
-// Fast query for user reviews
-reviewSchema.index({ reviewee: 1, createdAt: -1 });
+// Fast query for visible user reviews
+reviewSchema.index({ reviewee: 1, isHidden: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Review', reviewSchema);

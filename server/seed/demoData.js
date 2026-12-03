@@ -9,6 +9,7 @@ const Conversation = require('../models/Conversation');
 const Message = require('../models/Message');
 const Session = require('../models/Session');
 const Review = require('../models/Review');
+const Notification = require('../models/Notification');
 
 dotenv.config();
 
@@ -36,7 +37,14 @@ const seedDemo = async () => {
     const carolPass = await bcrypt.hash('Admin@123456', salt);
 
     // 3. Clean up existing demo users and related docs
-    const demoEmails = ['alice@skillswap.dev', 'bob@skillswap.dev', 'elena@skillswap.dev', 'admin@skillswap.dev', 'carol@skillswap.dev'];
+    const demoEmails = [
+      'alice@skillswap.dev',
+      'bob@skillswap.dev',
+      'elena@skillswap.dev',
+      'moderator@skillswap.dev',
+      'admin@skillswap.dev',
+      'carol@skillswap.dev',
+    ];
     const existingUsers = await User.find({ email: { $in: demoEmails } });
     const existingUserIds = existingUsers.map((u) => u._id);
 
@@ -55,6 +63,9 @@ const seedDemo = async () => {
       });
       await Review.deleteMany({
         $or: [{ reviewer: { $in: existingUserIds } }, { reviewee: { $in: existingUserIds } }],
+      });
+      await Notification.deleteMany({
+        recipient: { $in: existingUserIds },
       });
       await User.deleteMany({ email: { $in: demoEmails } });
       console.log('Cleared previous demo data.');
@@ -120,7 +131,22 @@ const seedDemo = async () => {
     });
     console.log('Created Demo User: Elena (elena@skillswap.dev / Elena@123456)');
 
-    // 6. Create Carol (Admin)
+    // 6. Create Moderator (Maya)
+    const modPass = await bcrypt.hash('Moderator@123456', salt);
+    await User.create({
+      name: 'Maya Moderator',
+      email: 'moderator@skillswap.dev',
+      passwordHash: modPass,
+      role: 'moderator',
+      bio: 'SkillSwap Community Moderator',
+      location: 'Remote',
+      availability: ['weekday-evenings', 'weekends'],
+      skillsOffered: [],
+      skillsWanted: [],
+    });
+    console.log('Created Moderator User: Maya (moderator@skillswap.dev / Moderator@123456)');
+
+    // 7. Create Carol (Admin)
     const carol = await User.create({
       name: 'Carol Danvers',
       email: 'admin@skillswap.dev',
@@ -208,13 +234,24 @@ const seedDemo = async () => {
     await User.findByIdAndUpdate(alice._id, { avgRating: 5.0, totalReviews: 1 });
     console.log('Created Review from Bob to Alice (5 Stars).');
 
+    // 12. Create sample Notification for Alice
+    await Notification.create({
+      recipient: alice._id,
+      type: 'new_review',
+      title: 'New Session Review',
+      message: 'Bob Martinez left you a 5-star review.',
+      link: `/profile/${alice._id}`,
+      isRead: false,
+    });
+
     console.log('\n=========================================');
     console.log('🎉 DEMO DATA SEEDED SUCCESSFULLY!');
     console.log('=========================================');
     console.log('Credentials:');
-    console.log('• Alice (User): alice@skillswap.dev / Alice@123456');
-    console.log('• Bob   (User): bob@skillswap.dev   / Bob@123456');
-    console.log('• Carol (Admin): admin@skillswap.dev / Admin@123456');
+    console.log('• Alice (User):      alice@skillswap.dev     / Alice@123456');
+    console.log('• Bob   (User):      bob@skillswap.dev       / Bob@123456');
+    console.log('• Maya  (Moderator): moderator@skillswap.dev / Moderator@123456');
+    console.log('• Carol (Admin):     admin@skillswap.dev     / Admin@123456');
     console.log('=========================================\n');
 
     process.exit(0);

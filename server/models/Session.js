@@ -64,6 +64,6 @@ const sessionSchema = new mongoose.Schema(
 sessionSchema.index({ teacher: 1, scheduledAt: 1 });
 sessionSchema.index({ learner: 1, scheduledAt: 1 });
 sessionSchema.index({ exchangeRequest: 1 });
-sessionSchema.index({ status: 1 });
+sessionSchema.index({ status: 1, scheduledAt: 1 });
 
 module.exports = mongoose.model('Session', sessionSchema);
