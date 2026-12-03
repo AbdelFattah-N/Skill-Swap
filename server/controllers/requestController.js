@@ -5,6 +5,7 @@ const User = require('../models/User');
 const Skill = require('../models/Skill');
 const { sanitizeText } = require('../utils/sanitize');
 const { parsePagination, buildPaginationMeta } = require('../utils/pagination');
+const { createAndEmitNotification } = require('../services/notificationService');
 
 // @desc    Send an exchange request to another user
 // @route   POST /api/requests
@@ -80,6 +81,15 @@ const sendRequest = async (req, res, next) => {
       .populate('receiver', 'name email avatar')
       .populate('skillOffered', 'name category')
       .populate('skillWanted', 'name category');
+
+    await createAndEmitNotification(req.app.get('io'), {
+      recipient: receiverId,
+      type: 'request_received',
+      title: 'New Exchange Request',
+      message: `${req.user.name} wants to swap ${offeredSkillDoc.name} for ${wantedSkillDoc.name}.`,
+      link: '/requests',
+      metadata: { requestId: newRequest._id },
+    });
 
     res.status(201).json({
       success: true,
@@ -240,6 +250,15 @@ const acceptRequest = async (req, res, next) => {
         conversationId: conversation._id,
       },
     });
+
+    await createAndEmitNotification(req.app.get('io'), {
+      recipient: request.sender,
+      type: 'request_accepted',
+      title: 'Exchange Request Accepted',
+      message: `${req.user.name} accepted your skill exchange request!`,
+      link: `/chat/${conversation._id}`,
+      metadata: { requestId: request._id, conversationId: conversation._id },
+    });
   } catch (error) {
     next(error);
   }
@@ -276,6 +295,15 @@ const declineRequest = async (req, res, next) => {
 
     request.status = 'declined';
     await request.save();
+
+    await createAndEmitNotification(req.app.get('io'), {
+      recipient: request.sender,
+      type: 'request_declined',
+      title: 'Exchange Request Declined',
+      message: `${req.user.name} declined your skill exchange request.`,
+      link: '/requests',
+      metadata: { requestId: request._id },
+    });
 
     res.status(200).json({
       success: true,

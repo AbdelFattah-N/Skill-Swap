@@ -1,6 +1,7 @@
 const Message = require('../../models/Message');
 const Conversation = require('../../models/Conversation');
 const { sanitizeText } = require('../../utils/sanitize');
+const { createAndEmitNotification } = require('../../services/notificationService');
 
 const registerChatHandlers = (io, socket) => {
   const userId = socket.data.userId;
@@ -81,6 +82,27 @@ const registerChatHandlers = (io, socket) => {
       io.to(conversationId).emit('receive_message', {
         message: populatedMessage,
       });
+
+      // Notify recipient if they are not currently in this conversation room
+      const recipientId = conversation.participants.find(
+        (p) => p.toString() !== userId.toString()
+      );
+      if (recipientId) {
+        const roomSockets = await io.in(conversationId).fetchSockets();
+        const recipientInRoom = roomSockets.some(
+          (s) => s.data.userId === recipientId.toString()
+        );
+        if (!recipientInRoom) {
+          await createAndEmitNotification(io, {
+            recipient: recipientId,
+            type: 'new_message',
+            title: `New Message from ${socket.data.user?.name || 'Partner'}`,
+            message: cleanContent.slice(0, 120),
+            link: `/chat/${conversationId}`,
+            metadata: { conversationId, messageId: message._id },
+          });
+        }
+      }
     } catch (err) {
       console.error('Socket send_message error:', err.message);
       socket.emit('error', { message: 'Failed to deliver message' });

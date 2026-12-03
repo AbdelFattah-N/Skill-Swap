@@ -3,6 +3,7 @@ const Session = require('../models/Session');
 const User = require('../models/User');
 const { sanitizeText } = require('../utils/sanitize');
 const { parsePagination, buildPaginationMeta } = require('../utils/pagination');
+const { createAndEmitNotification } = require('../services/notificationService');
 
 // Helper to recalculate user rating metrics (excludes hidden reviews)
 const recalculateUserRating = async (userId) => {
@@ -105,6 +106,15 @@ const createReview = async (req, res, next) => {
 
     // Recalculate reviewee rating stats
     await recalculateUserRating(revieweeId);
+
+    await createAndEmitNotification(req.app.get('io'), {
+      recipient: revieweeId,
+      type: 'new_review',
+      title: 'New Session Review',
+      message: `${req.user.name} left you a ${numRating}-star review.`,
+      link: `/profile/${revieweeId}`,
+      metadata: { reviewId: review._id, sessionId },
+    });
 
     const populated = await Review.findById(review._id)
       .populate('reviewer', 'name avatar location')

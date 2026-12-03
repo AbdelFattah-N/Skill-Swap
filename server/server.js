@@ -91,6 +91,7 @@ app.use('/api/v1/conversations', require('./routes/conversationRoutes'));
 app.use('/api/v1/messages', require('./routes/messageRoutes'));
 app.use('/api/v1/sessions', require('./routes/sessionRoutes'));
 app.use('/api/v1/reviews', require('./routes/reviewRoutes'));
+app.use('/api/v1/notifications', require('./routes/notificationRoutes'));
 app.use('/api/v1/admin', require('./routes/adminRoutes'));
 
 // 404 & Error Handler

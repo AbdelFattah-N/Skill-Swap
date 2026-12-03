@@ -2,6 +2,7 @@ const Message = require('../models/Message');
 const Conversation = require('../models/Conversation');
 const { sanitizeText } = require('../utils/sanitize');
 const { parsePagination, buildPaginationMeta } = require('../utils/pagination');
+const { createAndEmitNotification } = require('../services/notificationService');
 
 // @desc    Get paginated message history for a conversation
 // @route   GET /api/v1/messages/:conversationId
@@ -111,6 +112,27 @@ const sendMessage = async (req, res, next) => {
       'sender',
       'name avatar'
     );
+
+    const io = req.app.get('io');
+    const recipientId = conversation.participants.find(
+      (p) => p.toString() !== req.user._id.toString()
+    );
+    if (recipientId) {
+      const roomSockets = io ? await io.in(conversationId).fetchSockets() : [];
+      const recipientInRoom = roomSockets.some(
+        (s) => s.data.userId === recipientId.toString()
+      );
+      if (!recipientInRoom) {
+        await createAndEmitNotification(io, {
+          recipient: recipientId,
+          type: 'new_message',
+          title: `New Message from ${req.user.name}`,
+          message: cleanContent.slice(0, 120),
+          link: `/chat/${conversationId}`,
+          metadata: { conversationId, messageId: message._id },
+        });
+      }
+    }
 
     res.status(201).json({
       success: true,

@@ -3,6 +3,7 @@ const Session = require('../models/Session');
 const ExchangeRequest = require('../models/ExchangeRequest');
 const { sanitizeText } = require('../utils/sanitize');
 const { parsePagination, buildPaginationMeta } = require('../utils/pagination');
+const { createAndEmitNotification } = require('../services/notificationService');
 
 // Helper to populate standard session fields
 const populateSessionQuery = (query) => {
@@ -96,6 +97,15 @@ const bookSession = async (req, res, next) => {
         session: populated,
       });
     }
+
+    await createAndEmitNotification(io, {
+      recipient: learnerId,
+      type: 'session_booked',
+      title: 'New Session Booked',
+      message: `${req.user.name} booked a ${populated.skill?.name || 'skill'} session with you.`,
+      link: '/sessions',
+      metadata: { sessionId: session._id },
+    });
 
     res.status(201).json({
       success: true,
@@ -297,6 +307,15 @@ const confirmSession = async (req, res, next) => {
       });
     }
 
+    await createAndEmitNotification(io, {
+      recipient: session.teacher,
+      type: 'session_confirmed',
+      title: 'Session Confirmed',
+      message: `${req.user.name} confirmed your upcoming ${populated.skill?.name || 'skill'} session.`,
+      link: '/sessions',
+      metadata: { sessionId: session._id },
+    });
+
     res.status(200).json({
       success: true,
       message: 'Session confirmed successfully',
@@ -366,6 +385,16 @@ const cancelSession = async (req, res, next) => {
       });
     }
 
+    const cancelRecipient = isTeacher ? session.learner : session.teacher;
+    await createAndEmitNotification(io, {
+      recipient: cancelRecipient,
+      type: 'session_cancelled',
+      title: 'Session Cancelled',
+      message: `${req.user.name} cancelled the ${populated.skill?.name || 'skill'} session.`,
+      link: '/sessions',
+      metadata: { sessionId: session._id },
+    });
+
     res.status(200).json({
       success: true,
       message: 'Session cancelled successfully',
@@ -427,6 +456,15 @@ const completeSession = async (req, res, next) => {
         session: populated,
       });
     }
+
+    await createAndEmitNotification(io, {
+      recipient: session.learner,
+      type: 'session_completed',
+      title: 'Session Completed',
+      message: `${req.user.name} marked your ${populated.skill?.name || 'skill'} session as completed. Leave a review!`,
+      link: '/sessions',
+      metadata: { sessionId: session._id },
+    });
 
     res.status(200).json({
       success: true,

@@ -21,6 +21,13 @@
   padding-bottom: 6rem;
 }
 
+.app-layout__utility-bar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
 @media (min-width: 640px) {
   .app-layout__container {
     padding-left: 1.5rem;
