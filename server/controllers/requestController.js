@@ -3,6 +3,7 @@ const ExchangeRequest = require('../models/ExchangeRequest');
 const Conversation = require('../models/Conversation');
 const User = require('../models/User');
 const Skill = require('../models/Skill');
+const { sanitizeText } = require('../utils/sanitize');
 
 // @desc    Send an exchange request to another user
 // @route   POST /api/requests
@@ -69,7 +70,7 @@ const sendRequest = async (req, res, next) => {
       receiver: receiverId,
       skillOffered,
       skillWanted,
-      message: message ? message.trim() : '',
+      message: message ? sanitizeText(message) : '',
       status: 'pending',
     });
 

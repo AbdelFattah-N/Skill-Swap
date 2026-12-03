@@ -1,5 +1,5 @@
 const express = require('express');
-const { body } = require('express-validator');
+const { body, param } = require('express-validator');
 const {
   getMyProfile,
   updateMyProfile,
@@ -41,6 +41,6 @@ const updateProfileValidation = [
 
 router.get('/me', protect, getMyProfile);
 router.put('/me', protect, validate(updateProfileValidation), updateMyProfile);
-router.get('/:userId', protect, getUserProfile);
+router.get('/:userId', protect, validate([param('userId').isMongoId().withMessage('Invalid user ID')]), getUserProfile);
 
 module.exports = router;

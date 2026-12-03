@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const env = require('../config/env');
 const generateToken = require('../utils/generateToken');
+const { sanitizeText } = require('../utils/sanitize');
 
 const parseExpireMs = (expireStr) => {
   const match = /^(\d+)([dhm])$/.exec(String(expireStr || '7d').trim());
@@ -48,7 +49,7 @@ const registerUser = async (req, res, next) => {
 
     const userExists = await User.findOne({ email: email.toLowerCase() });
     if (userExists) {
-      return res.status(400).json({
+      return res.status(409).json({
         success: false,
         message: 'User already exists with this email address',
       });
@@ -59,7 +60,7 @@ const registerUser = async (req, res, next) => {
     const passwordHash = await bcrypt.hash(password, salt);
 
     const user = await User.create({
-      name,
+      name: sanitizeText(name),
       email: email.toLowerCase(),
       passwordHash,
       role: 'user', // Always default to user for security

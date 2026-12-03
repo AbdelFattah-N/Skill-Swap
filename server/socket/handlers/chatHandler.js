@@ -1,5 +1,6 @@
 const Message = require('../../models/Message');
 const Conversation = require('../../models/Conversation');
+const { sanitizeText } = require('../../utils/sanitize');
 
 const registerChatHandlers = (io, socket) => {
   const userId = socket.data.userId;
@@ -41,7 +42,8 @@ const registerChatHandlers = (io, socket) => {
   // 3. Send message event
   socket.on('send_message', async ({ conversationId, content }) => {
     try {
-      if (!conversationId || !content || !content.trim()) return;
+      const cleanContent = sanitizeText(content);
+      if (!conversationId || !cleanContent) return;
 
       const conversation = await Conversation.findById(conversationId);
       if (!conversation) {
@@ -63,7 +65,7 @@ const registerChatHandlers = (io, socket) => {
       const message = await Message.create({
         conversation: conversationId,
         sender: userId,
-        content: content.trim(),
+        content: cleanContent,
       });
 
       conversation.lastMessage = message._id;

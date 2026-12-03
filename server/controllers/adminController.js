@@ -5,6 +5,7 @@ const ExchangeRequest = require('../models/ExchangeRequest');
 const Session = require('../models/Session');
 const Review = require('../models/Review');
 const { recalculateUserRating } = require('./reviewController');
+const { sanitizeText } = require('../utils/sanitize');
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -344,9 +345,9 @@ const createSkill = async (req, res, next) => {
     }
 
     const skill = await Skill.create({
-      name: name.trim(),
+      name: sanitizeText(name),
       category: categoryDoc.name,
-      description: description ? description.trim() : '',
+      description: description ? sanitizeText(description) : '',
     });
 
     res.status(201).json({
@@ -385,7 +386,7 @@ const updateSkill = async (req, res, next) => {
           message: `Another skill named '${name.trim()}' already exists`,
         });
       }
-      skill.name = name.trim();
+      skill.name = sanitizeText(name);
     }
 
     if (category) {
@@ -402,7 +403,7 @@ const updateSkill = async (req, res, next) => {
     }
 
     if (description !== undefined) {
-      skill.description = description.trim();
+      skill.description = sanitizeText(description);
     }
 
     await skill.save();

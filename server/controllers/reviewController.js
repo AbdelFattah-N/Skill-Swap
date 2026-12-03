@@ -1,6 +1,7 @@
 const Review = require('../models/Review');
 const Session = require('../models/Session');
 const User = require('../models/User');
+const { sanitizeText } = require('../utils/sanitize');
 
 // Helper to recalculate user rating metrics (excludes hidden reviews)
 const recalculateUserRating = async (userId) => {
@@ -84,7 +85,7 @@ const createReview = async (req, res, next) => {
     });
 
     if (existingReview) {
-      return res.status(400).json({
+      return res.status(409).json({
         success: false,
         message: 'You have already submitted a review for this session',
       });
@@ -98,7 +99,7 @@ const createReview = async (req, res, next) => {
       reviewee: revieweeId,
       session: sessionId,
       rating: numRating,
-      comment: comment ? comment.trim() : '',
+      comment: comment ? sanitizeText(comment) : '',
     });
 
     // Recalculate reviewee rating stats
@@ -119,7 +120,7 @@ const createReview = async (req, res, next) => {
     });
   } catch (error) {
     if (error.code === 11000) {
-      return res.status(400).json({
+      return res.status(409).json({
         success: false,
         message: 'You have already submitted a review for this session',
       });

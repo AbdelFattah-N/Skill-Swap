@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const Skill = require('../models/Skill');
+const { sanitizeText } = require('../utils/sanitize');
 
 // Helper to populate skills in user queries
 const populateSkills = (query) => {
@@ -60,11 +61,11 @@ const updateMyProfile = async (req, res, next) => {
       });
     }
 
-    // Update simple fields if provided
-    if (name !== undefined) user.name = name;
-    if (bio !== undefined) user.bio = bio;
-    if (location !== undefined) user.location = location;
-    if (avatar !== undefined) user.avatar = avatar;
+    // Update simple fields if provided (explicit whitelist, sanitized)
+    if (name !== undefined) user.name = sanitizeText(name);
+    if (bio !== undefined) user.bio = sanitizeText(bio);
+    if (location !== undefined) user.location = sanitizeText(location);
+    if (avatar !== undefined) user.avatar = sanitizeText(avatar);
 
     // Validate availability enum
     if (availability !== undefined) {

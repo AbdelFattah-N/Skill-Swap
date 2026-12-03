@@ -1,5 +1,5 @@
 const express = require('express');
-const { body } = require('express-validator');
+const { body, param } = require('express-validator');
 const {
   sendRequest,
   getSentRequests,
@@ -40,9 +40,11 @@ router.post('/', protect, validate(sendRequestValidation), sendRequest);
 router.get('/sent', protect, getSentRequests);
 router.get('/received', protect, getReceivedRequests);
 
-router.patch('/:id/accept', protect, acceptRequest);
-router.patch('/:id/decline', protect, declineRequest);
-router.patch('/:id/cancel', protect, cancelRequest);
-router.patch('/:id/complete', protect, completeExchange);
+const idValidation = [param('id').isMongoId().withMessage('Invalid request ID')];
+
+router.patch('/:id/accept', protect, validate(idValidation), acceptRequest);
+router.patch('/:id/decline', protect, validate(idValidation), declineRequest);
+router.patch('/:id/cancel', protect, validate(idValidation), cancelRequest);
+router.patch('/:id/complete', protect, validate(idValidation), completeExchange);
 
 module.exports = router;

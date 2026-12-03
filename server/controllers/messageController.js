@@ -1,5 +1,6 @@
 const Message = require('../models/Message');
 const Conversation = require('../models/Conversation');
+const { sanitizeText } = require('../utils/sanitize');
 
 // @desc    Get paginated message history for a conversation
 // @route   GET /api/messages/:conversationId
@@ -52,7 +53,8 @@ const sendMessage = async (req, res, next) => {
     const { conversationId } = req.params;
     const { content } = req.body;
 
-    if (!content || !content.trim()) {
+    const cleanContent = sanitizeText(content);
+    if (!cleanContent) {
       return res.status(400).json({
         success: false,
         message: 'Message content cannot be empty',
@@ -82,7 +84,7 @@ const sendMessage = async (req, res, next) => {
     const message = await Message.create({
       conversation: conversationId,
       sender: req.user._id,
-      content: content.trim(),
+      content: cleanContent,
     });
 
     // Update conversation lastMessage & lastActivity

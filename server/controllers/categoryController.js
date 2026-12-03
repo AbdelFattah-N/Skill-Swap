@@ -1,5 +1,6 @@
 const Category = require('../models/Category');
 const Skill = require('../models/Skill');
+const { sanitizeText } = require('../utils/sanitize');
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -88,8 +89,8 @@ const createCategory = async (req, res, next) => {
     }
 
     const category = await Category.create({
-      name: trimmedName,
-      description: description ? description.trim() : '',
+      name: sanitizeText(trimmedName),
+      description: description ? sanitizeText(description) : '',
     });
 
     res.status(201).json({
@@ -149,11 +150,11 @@ const updateCategory = async (req, res, next) => {
         });
       }
 
-      category.name = trimmedName;
+      category.name = sanitizeText(trimmedName);
     }
 
     if (description !== undefined) {
-      category.description = description.trim();
+      category.description = sanitizeText(description);
     }
 
     await category.save();

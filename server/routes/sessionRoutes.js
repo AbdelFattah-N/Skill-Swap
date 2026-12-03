@@ -1,5 +1,5 @@
 const express = require('express');
-const { body } = require('express-validator');
+const { body, param } = require('express-validator');
 const {
   bookSession,
   getUpcomingSessions,
@@ -39,10 +39,19 @@ const bookSessionValidation = [
 router.post('/', protect, validate(bookSessionValidation), bookSession);
 router.get('/upcoming', protect, getUpcomingSessions);
 router.get('/past', protect, getPastSessions);
-router.get('/:id', protect, getSessionById);
+const sessionIdValidation = [param('id').isMongoId().withMessage('Invalid session ID')];
+const cancelSessionValidation = [
+  param('id').isMongoId().withMessage('Invalid session ID'),
+  body('cancelReason')
+    .optional()
+    .isLength({ max: 500 })
+    .withMessage('Cancel reason cannot exceed 500 characters'),
+];
 
-router.patch('/:id/confirm', protect, confirmSession);
-router.patch('/:id/cancel', protect, cancelSession);
-router.patch('/:id/complete', protect, completeSession);
+router.get('/:id', protect, validate(sessionIdValidation), getSessionById);
+
+router.patch('/:id/confirm', protect, validate(sessionIdValidation), confirmSession);
+router.patch('/:id/cancel', protect, validate(cancelSessionValidation), cancelSession);
+router.patch('/:id/complete', protect, validate(sessionIdValidation), completeSession);
 
 module.exports = router;

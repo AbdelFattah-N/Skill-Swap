@@ -34,13 +34,14 @@ router.get('/stats', getAdminStats);
 
 // User Management
 router.get('/users', getAllUsers);
-router.get('/users/:id', getUserById);
-router.patch('/users/:id/deactivate', deactivateUser);
-router.patch('/users/:id/activate', activateUser);
+router.get('/users/:id', validate([param('id').isMongoId().withMessage('Invalid user ID')]), getUserById);
+router.patch('/users/:id/deactivate', validate([param('id').isMongoId().withMessage('Invalid user ID')]), deactivateUser);
+router.patch('/users/:id/activate', validate([param('id').isMongoId().withMessage('Invalid user ID')]), activateUser);
 router.patch(
   '/users/:id/role',
   authorize('admin'),
   validate([
+    param('id').isMongoId().withMessage('Invalid user ID'),
     body('role')
       .notEmpty()
       .withMessage('Role is required')
@@ -68,10 +69,28 @@ const skillValidation = [
     .withMessage('Description cannot exceed 500 characters'),
 ];
 
+const skillUpdateValidation = [
+  param('id').isMongoId().withMessage('Invalid skill ID'),
+  body('name')
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 100 })
+    .withMessage('Skill name must be between 2 and 100 characters'),
+  body('category')
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 50 })
+    .withMessage('Category must be between 2 and 50 characters'),
+  body('description')
+    .optional()
+    .isLength({ max: 500 })
+    .withMessage('Description cannot exceed 500 characters'),
+];
+
 router.get('/skills', getAdminSkills);
 router.post('/skills', validate(skillValidation), createSkill);
-router.put('/skills/:id', updateSkill);
-router.delete('/skills/:id', authorize('admin'), deleteSkill);
+router.put('/skills/:id', validate(skillUpdateValidation), updateSkill);
+router.delete('/skills/:id', authorize('admin'), validate([param('id').isMongoId().withMessage('Invalid skill ID')]), deleteSkill);
 
 // Category Management (GET for staff; mutations admin-only)
 const categoryCreateValidation = [

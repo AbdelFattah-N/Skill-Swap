@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Session = require('../models/Session');
 const ExchangeRequest = require('../models/ExchangeRequest');
+const { sanitizeText } = require('../utils/sanitize');
 
 // Helper to populate standard session fields
 const populateSessionQuery = (query) => {
@@ -74,7 +75,7 @@ const bookSession = async (req, res, next) => {
       skill: skillId,
       scheduledAt: parsedDate,
       duration: parseInt(duration, 10),
-      notes: notes ? notes.trim() : '',
+      notes: notes ? sanitizeText(notes) : '',
       status: 'pending',
     });
 
@@ -292,7 +293,9 @@ const cancelSession = async (req, res, next) => {
 
     session.status = 'cancelled';
     session.cancelledBy = req.user._id;
-    session.cancelReason = cancelReason ? cancelReason.trim() : 'Cancelled by participant';
+    session.cancelReason = cancelReason
+      ? sanitizeText(cancelReason) || 'Cancelled by participant'
+      : 'Cancelled by participant';
     await session.save();
 
     const populated = await populateSessionQuery(Session.findById(session._id));
