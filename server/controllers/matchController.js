@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const Skill = require('../models/Skill');
 const ExchangeRequest = require('../models/ExchangeRequest');
 const { calculateMatchScore } = require('../utils/matchingAlgorithm');
 
@@ -10,7 +11,7 @@ const getMatches = async (req, res, next) => {
     const page = parseInt(req.query.page, 10) || 1;
     const limit = parseInt(req.query.limit, 10) || 10;
     const minScore = parseInt(req.query.minScore, 10) || 0;
-    const { skill, availability } = req.query;
+    const { skill, category, availability } = req.query;
 
     // 1. Fetch current user with populated skills
     const currentUser = await User.findById(req.user._id)
@@ -45,11 +46,20 @@ const getMatches = async (req, res, next) => {
       role: 'user', // Match with fellow users, not admins
     };
 
-    // Filter by specific skill if requested
+    // Filter by specific skill or category if requested
     if (skill) {
       candidateQuery.$or = [
         { 'skillsOffered.skill': skill },
         { 'skillsWanted.skill': skill },
+      ];
+    } else if (category) {
+      const categorySkills = await Skill.find({
+        category: new RegExp(`^${category.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
+      }).select('_id');
+      const skillIds = categorySkills.map((s) => s._id);
+      candidateQuery.$or = [
+        { 'skillsOffered.skill': { $in: skillIds } },
+        { 'skillsWanted.skill': { $in: skillIds } },
       ];
     }
 

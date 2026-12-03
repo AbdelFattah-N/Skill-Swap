@@ -1,7 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { BookOpen, Calendar, Clock, Star, CheckCircle2, Hourglass } from 'lucide-react';
 import { Button } from '../common';
 import { SessionStatusBadge } from './SessionStatusBadge';
+import './SessionCard.css';
 
 export const SessionCard = ({ session, currentUserId, onAction, onReviewClick, userReview }) => {
   const isTeacher = (session.teacher?._id || session.teacher).toString() === currentUserId?.toString();
@@ -21,44 +23,24 @@ export const SessionCard = ({ session, currentUserId, onAction, onReviewClick, u
   });
 
   return (
-    <div
-      style={{
-        backgroundColor: '#ffffff',
-        borderRadius: '12px',
-        padding: '24px',
-        boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
-        border: '1px solid #e5e7eb',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '16px',
-      }}
-    >
+    <div className="session-card">
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+      <div className="session-card__header">
+        <div className="session-card__user-row">
           <div
-            style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '50%',
-              backgroundColor: isTeacher ? '#16a34a' : '#2563eb',
-              color: '#ffffff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 700,
-              fontSize: '1.1rem',
-            }}
+            className={`session-card__avatar ${
+              isTeacher ? 'session-card__avatar--teacher' : 'session-card__avatar--learner'
+            }`}
           >
             {partner?.name?.charAt(0).toUpperCase() || 'P'}
           </div>
           <div>
-            <div style={{ fontSize: '0.8rem', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>
+            <div className="session-card__user-label">
               {isTeacher ? 'Teaching to Learner:' : 'Learning from Teacher:'}
             </div>
             <Link
               to={`/profile/${partner?._id}`}
-              style={{ fontWeight: 700, color: '#111827', fontSize: '1.05rem', textDecoration: 'none' }}
+              className="session-card__partner-name"
             >
               {partner?.name || 'Partner'}
             </Link>
@@ -69,134 +51,119 @@ export const SessionCard = ({ session, currentUserId, onAction, onReviewClick, u
       </div>
 
       {/* Details Box */}
-      <div
-        style={{
-          backgroundColor: '#f8fafc',
-          borderRadius: '8px',
-          padding: '14px 16px',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-          gap: '14px',
-        }}
-      >
-        <div>
-          <span style={{ fontSize: '0.75rem', color: '#6b7280', fontWeight: 600, textTransform: 'uppercase' }}>
+      <div className="session-card__details">
+        <div className="session-card__detail-item">
+          <span className="session-card__detail-label">
             Skill
           </span>
-          <div style={{ fontWeight: 600, color: '#0f172a', marginTop: '2px' }}>
-            🎓 {session.skill?.name || 'Skill'}
+          <div className="session-card__detail-val">
+            <BookOpen style={{ width: '1rem', height: '1rem', color: 'var(--color-success)', flexShrink: 0 }} />
+            <span>{session.skill?.name || 'Skill'}</span>
           </div>
         </div>
 
-        <div>
-          <span style={{ fontSize: '0.75rem', color: '#6b7280', fontWeight: 600, textTransform: 'uppercase' }}>
+        <div className="session-card__detail-item">
+          <span className="session-card__detail-label">
             Scheduled Time
           </span>
-          <div style={{ fontWeight: 600, color: '#0f172a', marginTop: '2px' }}>
-            📅 {formattedDate} at {formattedTime}
+          <div className="session-card__detail-val">
+            <Calendar style={{ width: '1rem', height: '1rem', color: 'var(--color-primary)', flexShrink: 0 }} />
+            <span>{formattedDate} at {formattedTime}</span>
           </div>
         </div>
 
-        <div>
-          <span style={{ fontSize: '0.75rem', color: '#6b7280', fontWeight: 600, textTransform: 'uppercase' }}>
+        <div className="session-card__detail-item">
+          <span className="session-card__detail-label">
             Duration
           </span>
-          <div style={{ fontWeight: 600, color: '#0f172a', marginTop: '2px' }}>
-            ⏱️ {session.duration} minutes
+          <div className="session-card__detail-val">
+            <Clock style={{ width: '1rem', height: '1rem', color: 'var(--color-purple-700)', flexShrink: 0 }} />
+            <span>{session.duration} minutes</span>
           </div>
         </div>
       </div>
 
       {/* Notes if present */}
       {session.notes && (
-        <div style={{ fontSize: '0.85rem', color: '#4b5563', backgroundColor: '#fcfcfc', borderLeft: '3px solid #3b82f6', paddingLeft: '10px' }}>
-          <strong>Lesson Notes:</strong> {session.notes}
+        <div className="session-card__notes">
+          <strong style={{ color: 'var(--color-gray-800)' }}>Lesson Notes:</strong> {session.notes}
         </div>
       )}
 
       {/* Action Footer */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', alignItems: 'center', borderTop: '1px solid #f3f4f6', paddingTop: '12px' }}>
-        {/* Learner confirms pending session (Fix 1 rules) */}
-        {isLearner && session.status === 'pending' && (
-          <Button
-            variant="primary"
-            onClick={() => onAction(session._id, 'confirm')}
-            style={{ backgroundColor: '#16a34a', padding: '6px 14px', fontSize: '0.85rem' }}
-          >
-            Confirm Session
-          </Button>
-        )}
-
-        {isTeacher && session.status === 'pending' && (
-          <span style={{ fontSize: '0.85rem', color: '#92400e', fontStyle: 'italic', marginRight: 'auto' }}>
-            ⏳ Waiting for {partner?.name} to confirm
-          </span>
-        )}
-
-        {/* Teacher marks confirmed session complete */}
-        {isTeacher && session.status === 'confirmed' && (
-          <Button
-            variant="primary"
-            onClick={() => onAction(session._id, 'complete')}
-            style={{ backgroundColor: '#2563eb', padding: '6px 14px', fontSize: '0.85rem' }}
-          >
-            Mark as Completed
-          </Button>
-        )}
-
-        {/* Either party can cancel uncompleted session */}
-        {(session.status === 'pending' || session.status === 'confirmed') && (
-          <Button
-            variant="danger"
-            onClick={() => onAction(session._id, 'cancel')}
-            style={{ padding: '6px 14px', fontSize: '0.85rem' }}
-          >
-            Cancel Session
-          </Button>
-        )}
-
-        {/* Unlocked for reviews in Phase 6 */}
-        {session.status === 'completed' && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span style={{ fontSize: '0.85rem', color: '#16a34a', fontWeight: 600 }}>
-              ✓ Completed
+      <div className="session-card__footer">
+        <div>
+          {isTeacher && session.status === 'pending' && (
+            <span className="session-card__waiting-note">
+              <Hourglass style={{ width: '1rem', height: '1rem', color: 'var(--color-warning-600)' }} />
+              Waiting for {partner?.name} to confirm
             </span>
-            {userReview ? (
-              <span
-                style={{
-                  backgroundColor: '#fef3c7',
-                  color: '#b45309',
-                  padding: '4px 10px',
-                  borderRadius: '6px',
-                  fontSize: '0.8rem',
-                  fontWeight: 600,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
-              >
-                ★ Reviewed ({userReview.rating}/5)
+          )}
+        </div>
+
+        <div className="session-card__actions">
+          {/* Learner confirms pending session */}
+          {isLearner && session.status === 'pending' && (
+            <Button
+              variant="primary"
+              size="sm"
+              style={{ backgroundColor: 'var(--color-success)', borderColor: 'var(--color-success)' }}
+              onClick={() => onAction(session._id, 'confirm')}
+            >
+              Confirm Session
+            </Button>
+          )}
+
+          {/* Teacher marks confirmed session complete */}
+          {isTeacher && session.status === 'confirmed' && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => onAction(session._id, 'complete')}
+            >
+              Mark as Completed
+            </Button>
+          )}
+
+          {/* Either party can cancel uncompleted session */}
+          {(session.status === 'pending' || session.status === 'confirmed') && (
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => onAction(session._id, 'cancel')}
+            >
+              Cancel Session
+            </Button>
+          )}
+
+          {/* Unlocked for reviews */}
+          {session.status === 'completed' && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
+              <span className="session-card__completed-badge">
+                <CheckCircle2 style={{ width: '1rem', height: '1rem', color: 'var(--color-success)' }} />
+                Completed
               </span>
-            ) : (
-              onReviewClick && (
-                <Button
-                  variant="primary"
-                  onClick={() => onReviewClick(session)}
-                  style={{
-                    backgroundColor: '#f59e0b',
-                    borderColor: '#f59e0b',
-                    color: '#ffffff',
-                    padding: '6px 14px',
-                    fontSize: '0.85rem',
-                    fontWeight: 600,
-                  }}
-                >
-                  ⭐ Leave Review
-                </Button>
-              )
-            )}
-          </div>
-        )}
+              {userReview ? (
+                <span className="session-card__reviewed-badge">
+                  <Star style={{ width: '0.875rem', height: '0.875rem', fill: 'var(--color-warning-500)', color: 'var(--color-warning-500)' }} />
+                  Reviewed ({userReview.rating}/5)
+                </span>
+              ) : (
+                onReviewClick && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    style={{ backgroundColor: 'var(--color-warning-500)', borderColor: 'var(--color-warning-500)' }}
+                    onClick={() => onReviewClick(session)}
+                  >
+                    <Star style={{ width: '0.875rem', height: '0.875rem', marginRight: '0.25rem', fill: 'var(--color-white)' }} />
+                    Leave Review
+                  </Button>
+                )
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

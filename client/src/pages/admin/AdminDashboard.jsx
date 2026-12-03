@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { Users, ArrowLeftRight, GraduationCap, Flame, ArrowRight, RefreshCw } from 'lucide-react';
 import axiosInstance from '../../api/axiosInstance';
 import { AdminLayout } from '../../components/admin/AdminLayout';
-import { Spinner, Button } from '../../components/common';
+import { Button, CardSkeleton } from '../../components/common';
+import './AdminDashboard.css';
 
 export const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
@@ -34,185 +36,139 @@ export const AdminDashboard = () => {
       subtitle="Live metrics on platform usage, exchange requests, and skill popularity"
     >
       {loading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '60px' }}>
-          <Spinner size={36} />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+          <CardSkeleton />
+          <CardSkeleton />
+          <CardSkeleton />
         </div>
       ) : error ? (
-        <div
-          style={{
-            backgroundColor: '#fef2f2',
-            color: '#b91c1c',
-            padding: '16px',
-            borderRadius: '8px',
-            textAlign: 'center',
-          }}
-        >
-          {error}
+        <div style={{ backgroundColor: 'var(--color-danger-50)', border: '1px solid var(--color-danger-200)', color: 'var(--color-danger-700)', padding: '1.5rem', borderRadius: 'var(--radius-xl)', textAlign: 'center' }}>
+          <p style={{ margin: '0 0 0.75rem 0', fontSize: '0.875rem', fontWeight: 500 }}>{error}</p>
+          <Button variant="secondary" size="sm" onClick={fetchStats} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem' }}>
+            <RefreshCw style={{ width: '1rem', height: '1rem' }} />
+            Retry
+          </Button>
         </div>
       ) : stats ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
+        <div className="admin-dashboard">
           {/* Top Metric Cards */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-              gap: '20px',
-            }}
-          >
+          <div className="admin-dashboard__metrics-grid">
             {/* Card 1: Users */}
-            <div
-              style={{
-                backgroundColor: '#ffffff',
-                borderRadius: '12px',
-                padding: '24px',
-                border: '1px solid #e2e8f0',
-                boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.05)',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>
+            <div className="admin-dashboard__metric-card">
+              <div className="admin-dashboard__metric-header">
+                <span className="admin-dashboard__metric-tag">
                   Registered Users
                 </span>
-                <span style={{ fontSize: '1.5rem' }}>👥</span>
+                <div className="admin-dashboard__metric-icon admin-dashboard__metric-icon--blue">
+                  <Users style={{ width: '1.25rem', height: '1.25rem' }} />
+                </div>
               </div>
-              <div style={{ fontSize: '2.2rem', fontWeight: 700, color: '#0f172a', margin: '8px 0 4px 0' }}>
+              <div className="admin-dashboard__metric-value">
                 {stats.totalUsers}
               </div>
-              <div style={{ fontSize: '0.85rem', color: '#16a34a', fontWeight: 500 }}>
+              <div className="admin-dashboard__metric-sub admin-dashboard__metric-sub--success">
                 ● {stats.activeUsers} active accounts ({stats.totalUsers > 0 ? Math.round((stats.activeUsers / stats.totalUsers) * 100) : 0}%)
               </div>
             </div>
 
             {/* Card 2: Exchanges */}
-            <div
-              style={{
-                backgroundColor: '#ffffff',
-                borderRadius: '12px',
-                padding: '24px',
-                border: '1px solid #e2e8f0',
-                boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.05)',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>
+            <div className="admin-dashboard__metric-card">
+              <div className="admin-dashboard__metric-header">
+                <span className="admin-dashboard__metric-tag">
                   Exchange Requests
                 </span>
-                <span style={{ fontSize: '1.5rem' }}>🤝</span>
+                <div className="admin-dashboard__metric-icon admin-dashboard__metric-icon--amber">
+                  <ArrowLeftRight style={{ width: '1.25rem', height: '1.25rem' }} />
+                </div>
               </div>
-              <div style={{ fontSize: '2.2rem', fontWeight: 700, color: '#0f172a', margin: '8px 0 4px 0' }}>
+              <div className="admin-dashboard__metric-value">
                 {stats.totalExchangeRequests}
               </div>
-              <div style={{ fontSize: '0.85rem', color: '#d97706', fontWeight: 500 }}>
+              <div className="admin-dashboard__metric-sub admin-dashboard__metric-sub--warning">
                 ⏳ {stats.pendingRequests} awaiting response
               </div>
             </div>
 
             {/* Card 3: Sessions */}
-            <div
-              style={{
-                backgroundColor: '#ffffff',
-                borderRadius: '12px',
-                padding: '24px',
-                border: '1px solid #e2e8f0',
-                boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.05)',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>
+            <div className="admin-dashboard__metric-card">
+              <div className="admin-dashboard__metric-header">
+                <span className="admin-dashboard__metric-tag">
                   Completed Sessions
                 </span>
-                <span style={{ fontSize: '1.5rem' }}>🎓</span>
+                <div className="admin-dashboard__metric-icon admin-dashboard__metric-icon--emerald">
+                  <GraduationCap style={{ width: '1.25rem', height: '1.25rem' }} />
+                </div>
               </div>
-              <div style={{ fontSize: '2.2rem', fontWeight: 700, color: '#0f172a', margin: '8px 0 4px 0' }}>
+              <div className="admin-dashboard__metric-value">
                 {stats.completedSessions}
               </div>
-              <div style={{ fontSize: '0.85rem', color: '#2563eb', fontWeight: 500 }}>
+              <div className="admin-dashboard__metric-sub admin-dashboard__metric-sub--primary">
                 ✓ Successful skill swaps
               </div>
             </div>
           </div>
 
           {/* Popular Skills Leaderboard */}
-          <div
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: '12px',
-              padding: '28px',
-              border: '1px solid #e2e8f0',
-              boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.05)',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+          <div className="admin-dashboard__leaderboard">
+            <div className="admin-dashboard__leaderboard-header">
               <div>
-                <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
-                  🔥 Most Popular Skills (Offered by Community)
+                <h2 className="admin-dashboard__leaderboard-title">
+                  <Flame style={{ width: '1.25rem', height: '1.25rem', color: 'var(--color-warning-500)' }} />
+                  Most Popular Skills (Offered by Community)
                 </h2>
-                <p style={{ margin: '4px 0 0 0', color: '#64748b', fontSize: '0.85rem' }}>
+                <p className="admin-dashboard__leaderboard-desc">
                   Ranked by how many teachers have listed these skills in their profiles
                 </p>
               </div>
 
               <Link to="/admin/skills" style={{ textDecoration: 'none' }}>
-                <Button variant="secondary" style={{ fontSize: '0.85rem', padding: '6px 14px' }}>
-                  Manage All Skills →
+                <Button variant="secondary" size="sm" style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+                  Manage All Skills
+                  <ArrowRight style={{ width: '0.875rem', height: '0.875rem' }} />
                 </Button>
               </Link>
             </div>
 
             {stats.popularSkills && stats.popularSkills.length > 0 ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div className="admin-dashboard__leaderboard-list">
                 {stats.popularSkills.map((item, index) => {
                   const maxCount = stats.popularSkills[0]?.count || 1;
                   const percentage = Math.round((item.count / maxCount) * 100);
 
                   return (
-                    <div key={item.skill?._id || index} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div key={item.skill?._id || index} className="admin-dashboard__leaderboard-item">
+                      <div className="admin-dashboard__leaderboard-row">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                           <span
-                            style={{
-                              backgroundColor: index === 0 ? '#fef3c7' : '#f1f5f9',
-                              color: index === 0 ? '#b45309' : '#475569',
-                              fontWeight: 700,
-                              width: '24px',
-                              height: '24px',
-                              borderRadius: '50%',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontSize: '0.75rem',
-                            }}
+                            className={`admin-dashboard__rank-badge ${
+                              index === 0
+                                ? 'admin-dashboard__rank-badge--1'
+                                : 'admin-dashboard__rank-badge--other'
+                            }`}
                           >
                             #{index + 1}
                           </span>
-                          <span style={{ fontWeight: 600, color: '#1e293b' }}>
+                          <span style={{ fontWeight: 600, color: 'var(--color-gray-800)' }}>
                             {item.skill?.name || 'Skill'}
                           </span>
-                          <span style={{ fontSize: '0.75rem', color: '#64748b', backgroundColor: '#f8fafc', padding: '2px 8px', borderRadius: '4px', border: '1px solid #e2e8f0' }}>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--color-gray-500)', backgroundColor: 'var(--color-gray-50)', padding: '0.125rem 0.5rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-gray-200)' }}>
                             {item.skill?.category || 'General'}
                           </span>
                         </div>
-                        <span style={{ fontWeight: 700, color: '#2563eb' }}>
+                        <span style={{ fontWeight: 700, color: 'var(--color-primary)', fontSize: '0.875rem' }}>
                           {item.count} {item.count === 1 ? 'instructor' : 'instructors'}
                         </span>
                       </div>
 
                       {/* Progress bar */}
-                      <div
-                        style={{
-                          height: '8px',
-                          backgroundColor: '#f1f5f9',
-                          borderRadius: '4px',
-                          overflow: 'hidden',
-                        }}
-                      >
+                      <div style={{ height: '0.5rem', backgroundColor: 'var(--color-gray-100)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
                         <div
                           style={{
                             height: '100%',
+                            borderRadius: 'var(--radius-full)',
+                            transition: 'all 500ms ease',
+                            backgroundColor: index === 0 ? 'var(--color-warning-500)' : 'var(--color-primary)',
                             width: `${percentage}%`,
-                            backgroundColor: index === 0 ? '#f59e0b' : '#3b82f6',
-                            borderRadius: '4px',
-                            transition: 'width 0.4s ease',
                           }}
                         />
                       </div>
@@ -221,67 +177,43 @@ export const AdminDashboard = () => {
                 })}
               </div>
             ) : (
-              <div style={{ textAlign: 'center', padding: '24px', color: '#64748b' }}>
+              <div style={{ textAlign: 'center', padding: '1.5rem 0', color: 'var(--color-gray-400)', fontSize: '0.875rem' }}>
                 No skill offers recorded yet. Once users complete profiles, popularity rankings will appear here.
               </div>
             )}
           </div>
 
           {/* Management Shortcuts */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-              gap: '20px',
-            }}
-          >
-            <div
-              style={{
-                backgroundColor: '#f8fafc',
-                border: '1px solid #e2e8f0',
-                borderRadius: '12px',
-                padding: '20px',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-              }}
-            >
+          <div className="admin-dashboard__shortcuts-grid">
+            <div className="admin-dashboard__shortcut-card">
               <div>
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#0f172a', margin: '0 0 6px 0' }}>
-                  👥 User Directory
+                <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--color-gray-900)', display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0 0 0.375rem 0' }}>
+                  <Users style={{ width: '1.25rem', height: '1.25rem', color: 'var(--color-primary)' }} />
+                  User Directory
                 </h3>
-                <p style={{ margin: '0 0 16px 0', fontSize: '0.85rem', color: '#64748b', lineHeight: 1.5 }}>
+                <p style={{ margin: '0 0 1rem 0', fontSize: '0.75rem', color: 'var(--color-gray-500)', lineHeight: 1.5 }}>
                   Inspect platform members, search by name or email, toggle active status, and manage administrative privileges.
                 </p>
               </div>
               <Link to="/admin/users" style={{ textDecoration: 'none' }}>
-                <Button variant="primary" style={{ width: '100%' }}>
+                <Button variant="primary" fullWidth>
                   Manage Users & Roles
                 </Button>
               </Link>
             </div>
 
-            <div
-              style={{
-                backgroundColor: '#f8fafc',
-                border: '1px solid #e2e8f0',
-                borderRadius: '12px',
-                padding: '20px',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-              }}
-            >
+            <div className="admin-dashboard__shortcut-card">
               <div>
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#0f172a', margin: '0 0 6px 0' }}>
-                  🎓 Skill Taxonomy
+                <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--color-gray-900)', display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0 0 0.375rem 0' }}>
+                  <GraduationCap style={{ width: '1.25rem', height: '1.25rem', color: 'var(--color-success)' }} />
+                  Skill Taxonomy
                 </h3>
-                <p style={{ margin: '0 0 16px 0', fontSize: '0.85rem', color: '#64748b', lineHeight: 1.5 }}>
+                <p style={{ margin: '0 0 1rem 0', fontSize: '0.75rem', color: 'var(--color-gray-500)', lineHeight: 1.5 }}>
                   Curate the skill library available to users. Create new learning subjects, edit descriptions, or remove unused tags.
                 </p>
               </div>
               <Link to="/admin/skills" style={{ textDecoration: 'none' }}>
-                <Button variant="primary" style={{ width: '100%' }}>
+                <Button variant="primary" fullWidth>
                   Manage Skills Library
                 </Button>
               </Link>

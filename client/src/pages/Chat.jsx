@@ -1,13 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { MessageSquare, Send, ArrowLeft } from 'lucide-react';
 import axiosInstance from '../api/axiosInstance';
 import { useAuth } from '../hooks/useAuth';
 import { useSocket } from '../context/SocketContext';
 import { MessageBubble } from '../components/chat/MessageBubble';
 import { Spinner, Button } from '../components/common';
+import './Chat.css';
 
 export const Chat = () => {
   const { id: conversationId } = useParams();
+  const navigate = useNavigate();
   const { user: currentUser } = useAuth();
   const { socket, isConnected } = useSocket();
 
@@ -142,68 +145,42 @@ export const Chat = () => {
   // Helper to extract the other peer in a conversation
   const getPeer = (conv) => {
     return (
-      conv.participants?.find(
+      conv?.participants?.find(
         (p) => (p._id || p).toString() !== currentUser?._id?.toString()
       ) || { name: 'User' }
     );
   };
 
   return (
-    <div
-      style={{
-        maxWidth: '1180px',
-        margin: '24px auto',
-        padding: '0 20px',
-        height: 'calc(100vh - 112px)',
-        display: 'flex',
-        gap: '20px',
-      }}
-    >
+    <div className="chat-page">
       {/* Sidebar: Conversation List */}
       <div
-        style={{
-          width: '320px',
-          backgroundColor: '#ffffff',
-          borderRadius: '12px',
-          boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
-          display: 'flex',
-          flexDirection: 'column',
-          border: '1px solid #e5e7eb',
-          overflow: 'hidden',
-          flexShrink: 0,
-        }}
+        className={`chat-page__sidebar ${
+          conversationId ? 'chat-page__sidebar--hidden-mobile' : ''
+        }`}
       >
-        <div
-          style={{
-            padding: '16px 20px',
-            borderBottom: '1px solid #f3f4f6',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <h2 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, color: '#111827' }}>
-            Messages
-          </h2>
-          <span
-            style={{
-              width: '10px',
-              height: '10px',
-              borderRadius: '50%',
-              backgroundColor: isConnected ? '#22c55e' : '#ef4444',
-              display: 'inline-block',
-            }}
-            title={isConnected ? 'Live WebSocket Connected' : 'Disconnected'}
-          />
+        <div className="chat-page__sidebar-header">
+          <h2 className="chat-page__sidebar-title">Messages</h2>
+          <div className="chat-page__status-indicator" title={isConnected ? 'Connected' : 'Disconnected'}>
+            <span
+              className={`chat-page__status-dot ${
+                isConnected ? 'chat-page__status-dot--online' : 'chat-page__status-dot--offline'
+              }`}
+            />
+            <span className="chat-page__status-text">
+              {isConnected ? 'Online' : 'Offline'}
+            </span>
+          </div>
         </div>
 
-        <div style={{ flex: 1, overflowY: 'auto' }}>
+        <div className="chat-page__conv-list">
           {loadingList ? (
-            <div style={{ display: 'flex', justifyContent: 'center', padding: '30px' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', padding: '2rem' }}>
               <Spinner size={24} />
             </div>
           ) : conversations.length === 0 ? (
-            <div style={{ padding: '30px 20px', textAlign: 'center', color: '#6b7280', fontSize: '0.9rem' }}>
+            <div style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--color-gray-500)', fontSize: '0.875rem' }}>
+              <MessageSquare style={{ width: '2rem', height: '2rem', color: 'var(--color-gray-300)', margin: '0 auto 0.5rem auto' }} />
               No active conversations yet. Accept an exchange request to start chatting!
             </div>
           ) : (
@@ -215,50 +192,18 @@ export const Chat = () => {
                 <Link
                   key={conv._id}
                   to={`/chat/${conv._id}`}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    padding: '14px 18px',
-                    borderBottom: '1px solid #f9fafb',
-                    backgroundColor: isSelected ? '#eff6ff' : '#ffffff',
-                    borderLeft: isSelected ? '4px solid #2563eb' : '4px solid transparent',
-                    textDecoration: 'none',
-                    transition: 'background 0.15s ease',
-                  }}
+                  className={`chat-page__conv-item ${
+                    isSelected ? 'chat-page__conv-item--selected' : ''
+                  }`}
                 >
-                  <div
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '50%',
-                      backgroundColor: '#2563eb',
-                      color: '#ffffff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: 700,
-                      flexShrink: 0,
-                    }}
-                  >
+                  <div className="chat-page__avatar">
                     {peer.name?.charAt(0).toUpperCase() || 'U'}
                   </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                      <span style={{ fontWeight: 600, color: '#111827', fontSize: '0.95rem' }}>
-                        {peer.name}
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '0.8rem',
-                        color: '#6b7280',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        marginTop: '2px',
-                      }}
-                    >
+                  <div className="chat-page__conv-info">
+                    <span className="chat-page__peer-name">
+                      {peer.name}
+                    </span>
+                    <div className="chat-page__last-message">
                       {conv.lastMessage?.content || 'No messages yet'}
                     </div>
                   </div>
@@ -271,51 +216,33 @@ export const Chat = () => {
 
       {/* Main Area: Chat Window */}
       <div
-        style={{
-          flex: 1,
-          backgroundColor: '#ffffff',
-          borderRadius: '12px',
-          boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
-          display: 'flex',
-          flexDirection: 'column',
-          border: '1px solid #e5e7eb',
-          overflow: 'hidden',
-        }}
+        className={`chat-page__main ${
+          !conversationId ? 'chat-page__main--hidden-mobile' : ''
+        }`}
       >
         {conversationId && selectedConversation ? (
           <>
             {/* Chat Header */}
-            <div
-              style={{
-                padding: '14px 24px',
-                borderBottom: '1px solid #f3f4f6',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                backgroundColor: '#ffffff',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div
-                  style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '50%',
-                    backgroundColor: '#10b981',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontWeight: 700,
-                  }}
+            <div className="chat-page__header">
+              <div className="chat-page__header-peer">
+                {/* Mobile back button */}
+                <button
+                  type="button"
+                  onClick={() => navigate('/chat')}
+                  className="chat-page__back-btn"
+                  aria-label="Back to messages list"
                 >
+                  <ArrowLeft style={{ width: '1.25rem', height: '1.25rem' }} />
+                </button>
+
+                <div className="chat-page__avatar chat-page__avatar--partner">
                   {getPeer(selectedConversation).name?.charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#111827' }}>
+                  <h3 className="chat-page__header-title">
                     {getPeer(selectedConversation).name}
                   </h3>
-                  <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: 500 }}>
+                  <span className="chat-page__header-status">
                     ● Skill Swap Partner
                   </span>
                 </div>
@@ -323,29 +250,22 @@ export const Chat = () => {
 
               <Link
                 to={`/profile/${getPeer(selectedConversation)._id}`}
-                style={{ fontSize: '0.85rem', color: '#2563eb', textDecoration: 'none', fontWeight: 500 }}
+                style={{ fontSize: '0.875rem', color: 'var(--color-primary)', textDecoration: 'none', fontWeight: 500 }}
               >
                 View Profile →
               </Link>
             </div>
 
             {/* Messages Body */}
-            <div
-              style={{
-                flex: 1,
-                padding: '20px 24px',
-                overflowY: 'auto',
-                backgroundColor: '#f8fafc',
-              }}
-            >
+            <div className="chat-page__messages-body">
               {loadingMessages ? (
                 <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
                   <Spinner size={32} />
                 </div>
               ) : messages.length === 0 ? (
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#9ca3af' }}>
-                  <span style={{ fontSize: '2.5rem', marginBottom: '8px' }}>💬</span>
-                  <p style={{ margin: 0, fontSize: '0.95rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--color-gray-400)' }}>
+                  <MessageSquare style={{ width: '2.5rem', height: '2.5rem', marginBottom: '0.5rem', color: 'var(--color-gray-300)' }} />
+                  <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--color-gray-500)' }}>
                     Send a message to introduce yourself and plan your first session!
                   </p>
                 </div>
@@ -364,14 +284,7 @@ export const Chat = () => {
             {/* Input Bar */}
             <form
               onSubmit={handleSendMessage}
-              style={{
-                padding: '14px 20px',
-                backgroundColor: '#ffffff',
-                borderTop: '1px solid #e5e7eb',
-                display: 'flex',
-                gap: '12px',
-                alignItems: 'center',
-              }}
+              className="chat-page__input-bar"
             >
               <input
                 type="text"
@@ -379,42 +292,26 @@ export const Chat = () => {
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 maxLength={2000}
-                style={{
-                  flex: 1,
-                  padding: '10px 16px',
-                  borderRadius: '24px',
-                  border: '1px solid #d1d5db',
-                  outline: 'none',
-                  fontSize: '0.95rem',
-                }}
+                className="chat-page__text-input"
               />
               <Button
                 variant="primary"
                 type="submit"
                 disabled={!inputText.trim()}
-                style={{ borderRadius: '24px', padding: '10px 20px' }}
+                style={{ borderRadius: 'var(--radius-full)', padding: '0.625rem 1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, minWidth: '44px', minHeight: '44px' }}
               >
-                Send
+                <Send style={{ width: '1rem', height: '1rem' }} />
+                <span style={{ marginLeft: '0.375rem' }}>Send</span>
               </Button>
             </form>
           </>
         ) : (
-          <div
-            style={{
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#6b7280',
-              padding: '20px',
-            }}
-          >
-            <span style={{ fontSize: '3rem', marginBottom: '12px' }}>✉️</span>
-            <h3 style={{ margin: '0 0 6px 0', fontSize: '1.2rem', color: '#374151', fontWeight: 600 }}>
+          <div className="chat-page__empty-view">
+            <MessageSquare style={{ width: '3rem', height: '3rem', color: 'var(--color-gray-300)', marginBottom: '0.75rem' }} />
+            <h3 style={{ margin: '0 0 0.25rem 0', fontSize: '1.125rem', color: 'var(--color-gray-800)', fontWeight: 600 }}>
               Select a Conversation
             </h3>
-            <p style={{ margin: 0, fontSize: '0.9rem' }}>
+            <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--color-gray-500)', maxWidth: '24rem' }}>
               Choose a partner from the sidebar to start exchanging messages.
             </p>
           </div>

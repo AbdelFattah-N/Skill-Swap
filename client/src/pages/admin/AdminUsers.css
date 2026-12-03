@@ -1,0 +1,228 @@
+/* AdminUsers Page Styles */
+.admin-users {
+  width: 100%;
+}
+
+.admin-users__filter-bar {
+  background-color: var(--color-white);
+  border-radius: var(--radius-xl);
+  padding: 1rem;
+  border: 1px solid var(--color-gray-200);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .admin-users__filter-bar {
+    padding: 1.25rem;
+  }
+}
+
+.admin-users__search-form {
+  display: flex;
+  gap: 0.625rem;
+  flex: 1;
+  max-width: 32rem;
+  align-items: flex-end;
+}
+
+.admin-users__status-filter-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.admin-users__status-label {
+  font-size: 0.75rem;
+  color: var(--color-gray-500);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+
+.admin-users__status-select {
+  width: 11rem;
+}
+
+/* Table Card */
+.admin-users__table-card {
+  background-color: var(--color-white);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-gray-200);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-users__table-scroll {
+  overflow-x: auto;
+}
+
+.admin-users__table {
+  width: 100%;
+  text-align: left;
+  font-size: 0.875rem;
+  border-collapse: collapse;
+}
+
+.admin-users__thead {
+  background-color: var(--color-gray-50);
+  border-bottom: 1px solid var(--color-gray-200);
+  color: var(--color-gray-600);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.admin-users__th {
+  padding: 0.875rem 1rem;
+  font-weight: 700;
+}
+
+@media (min-width: 640px) {
+  .admin-users__th-edge {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+.admin-users__tr {
+  transition: background-color var(--transition-fast);
+  border-bottom: 1px solid var(--color-gray-100);
+}
+
+.admin-users__tr:hover {
+  background-color: rgba(249, 250, 251, 0.6);
+}
+
+.admin-users__tr--deactivated {
+  background-color: rgba(254, 242, 242, 0.3);
+}
+
+.admin-users__td {
+  padding: 0.875rem 1rem;
+}
+
+@media (min-width: 640px) {
+  .admin-users__td-edge {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+.admin-users__user-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-users__avatar {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+  color: var(--color-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.875rem;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+  background-color: var(--color-primary);
+}
+
+.admin-users__avatar--admin {
+  background-color: var(--color-danger);
+}
+
+.admin-users__user-name {
+  font-weight: 700;
+  color: var(--color-gray-900);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.admin-users__user-name:hover {
+  color: var(--color-primary);
+}
+
+.admin-users__user-sub {
+  font-size: 0.75rem;
+  color: var(--color-gray-500);
+  margin-top: 0.125rem;
+}
+
+.admin-users__role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border: 1px solid transparent;
+}
+
+.admin-users__role-badge--admin {
+  background-color: var(--color-danger-100);
+  color: var(--color-danger-800);
+  border-color: var(--color-danger-200);
+}
+
+.admin-users__role-badge--user {
+  background-color: var(--color-indigo-100);
+  color: var(--color-indigo-800);
+  border-color: var(--color-indigo-200);
+}
+
+.admin-users__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.admin-users__status--active {
+  color: var(--color-success);
+}
+
+.admin-users__status--deactivated {
+  color: var(--color-danger);
+}
+
+.admin-users__actions-cell {
+  text-align: right;
+}
+
+.admin-users__actions-wrap {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* Pagination Bar */
+.admin-users__pagination-bar {
+  padding: 1rem;
+  border-top: 1px solid var(--color-gray-200);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: rgba(249, 250, 251, 0.8);
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .admin-users__pagination-bar {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}

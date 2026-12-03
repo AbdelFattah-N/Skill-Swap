@@ -1,0 +1,495 @@
+/* Sidebar Component Styles */
+
+/* ==========================================================================
+   1. MOBILE SLIM TOP BAR (< 768px)
+   ========================================================================== */
+.sidebar-mobile-topbar {
+  display: flex;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background-color: var(--color-white);
+  border-bottom: 1px solid var(--color-gray-200);
+  height: 3.5rem;
+  padding: 0 1rem;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow-sm);
+}
+
+@media (min-width: 768px) {
+  .sidebar-mobile-topbar {
+    display: none;
+  }
+}
+
+.sidebar-mobile-topbar__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-primary);
+  font-weight: 700;
+  font-size: 1.125rem;
+  text-decoration: none;
+}
+
+.sidebar-mobile-topbar__brand-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-primary);
+  color: var(--color-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sidebar-mobile-topbar__toggle-btn {
+  padding: 0.5rem;
+  border-radius: var(--radius-lg);
+  color: var(--color-gray-600);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  min-width: 40px;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.sidebar-mobile-topbar__toggle-btn:hover {
+  color: var(--color-gray-900);
+  background-color: var(--color-gray-100);
+}
+
+/* Admin Pill */
+.sidebar__admin-pill {
+  padding: 0.125rem 0.375rem;
+  font-size: 0.625rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background-color: var(--color-danger-100);
+  color: var(--color-danger-700);
+  border: 1px solid var(--color-danger-200);
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* ==========================================================================
+   2. MOBILE SLIDE-IN DRAWER (< 768px)
+   ========================================================================== */
+.sidebar-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+}
+
+@media (min-width: 768px) {
+  .sidebar-drawer-overlay {
+    display: none;
+  }
+}
+
+.sidebar-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(2px);
+  animation: fadeIn var(--transition-fast) ease-out;
+}
+
+.sidebar-drawer {
+  position: relative;
+  width: 18rem;
+  max-width: 80vw;
+  background-color: var(--color-white);
+  height: 100%;
+  box-shadow: var(--shadow-2xl);
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+  z-index: 10;
+  animation: slideInFromLeft var(--transition-normal) ease-out;
+}
+
+.sidebar-drawer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--color-gray-200);
+  margin-bottom: 1rem;
+}
+
+.sidebar-drawer__close-btn {
+  padding: 0.375rem;
+  border-radius: var(--radius-lg);
+  color: var(--color-gray-500);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sidebar-drawer__close-btn:hover {
+  color: var(--color-gray-900);
+  background-color: var(--color-gray-100);
+}
+
+.sidebar-drawer__nav {
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* ==========================================================================
+   3. TABLET COLLAPSED SIDEBAR (768px to 1023px)
+   ========================================================================== */
+.sidebar-tablet {
+  display: none;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4rem;
+  height: 100vh;
+  background-color: var(--color-white);
+  border-right: 1px solid var(--color-gray-200);
+  flex-direction: column;
+  align-items: center;
+  padding: 1rem 0.5rem;
+  z-index: 30;
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .sidebar-tablet {
+    display: flex;
+  }
+}
+
+.sidebar-tablet__logo {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-primary);
+  color: var(--color-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 1.5rem;
+  text-decoration: none;
+}
+
+/* ==========================================================================
+   4. DESKTOP FULL SIDEBAR (>= 1024px)
+   ========================================================================== */
+.sidebar-desktop {
+  display: none;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 16rem;
+  height: 100vh;
+  background-color: var(--color-white);
+  border-right: 1px solid var(--color-gray-200);
+  flex-direction: column;
+  padding: 1.5rem 1rem;
+  z-index: 30;
+  box-shadow: var(--shadow-sm);
+}
+
+@media (min-width: 1024px) {
+  .sidebar-desktop {
+    display: flex;
+  }
+}
+
+.sidebar-desktop__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 0.5rem;
+  margin-bottom: 2rem;
+}
+
+.sidebar-desktop__brand-link {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  text-decoration: none;
+}
+
+.sidebar-desktop__brand-icon {
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-primary);
+  color: var(--color-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.sidebar-desktop__brand-text {
+  color: var(--color-gray-900);
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -0.025em;
+}
+
+.sidebar-desktop__nav {
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* ==========================================================================
+   COMMON NAVIGATION LINKS (Desktop, Tablet, Drawer)
+   ========================================================================== */
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+}
+
+.sidebar-nav__link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--radius-lg);
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--color-gray-600);
+  text-decoration: none;
+  white-space: nowrap;
+  border-left: 3px solid transparent;
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.sidebar-nav__link:hover {
+  background-color: var(--color-gray-50);
+  color: var(--color-gray-900);
+}
+
+.sidebar-nav__link--active {
+  background-color: var(--color-primary-50);
+  color: var(--color-primary-700);
+  font-weight: 500;
+  border-left-color: var(--color-primary);
+}
+
+.sidebar-nav__link--collapsed {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.sidebar-nav__icon {
+  flex-shrink: 0;
+  color: var(--color-gray-400);
+  transition: color var(--transition-fast);
+}
+
+.sidebar-nav__link--active .sidebar-nav__icon {
+  color: var(--color-primary);
+}
+
+.sidebar-nav__link:hover .sidebar-nav__icon {
+  color: var(--color-gray-600);
+}
+
+.sidebar-nav__label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-nav__badge {
+  margin-left: auto;
+  padding: 0.125rem 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background-color: var(--color-danger);
+  color: var(--color-white);
+  border-radius: var(--radius-full);
+}
+
+/* Tooltip for Collapsed Tablet Mode */
+.sidebar-nav__tooltip {
+  position: absolute;
+  left: 100%;
+  margin-left: 0.5rem;
+  display: none;
+  align-items: center;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.sidebar-nav__link:hover .sidebar-nav__tooltip {
+  display: flex;
+}
+
+.sidebar-nav__tooltip-inner {
+  background-color: var(--color-gray-900);
+  color: var(--color-white);
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  white-space: nowrap;
+}
+
+/* User Card pinned at bottom */
+.sidebar-user {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-gray-200);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.sidebar-user__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 0.25rem;
+}
+
+.sidebar-user__row--collapsed {
+  justify-content: center;
+  padding: 0;
+}
+
+.sidebar-user__avatar {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.875rem;
+  color: var(--color-white);
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+  background-color: var(--color-primary);
+}
+
+.sidebar-user__avatar--admin {
+  background-color: var(--color-danger);
+}
+
+.sidebar-user__info {
+  min-width: 0;
+  flex: 1;
+}
+
+.sidebar-user__name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-gray-900);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-user__role {
+  font-size: 0.75rem;
+  color: var(--color-gray-400);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   5. MOBILE BOTTOM TAB BAR (< 768px)
+   ========================================================================== */
+.sidebar-bottom-bar {
+  display: block;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background-color: var(--color-white);
+  border-top: 1px solid var(--color-gray-200);
+  box-shadow: var(--shadow-lg);
+}
+
+@media (min-width: 768px) {
+  .sidebar-bottom-bar {
+    display: none;
+  }
+}
+
+.sidebar-bottom-bar__grid {
+  display: grid;
+  height: 3.5rem;
+}
+
+.sidebar-bottom-bar__grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.sidebar-bottom-bar__grid--5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.sidebar-bottom-bar__link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--color-gray-500);
+  text-decoration: none;
+  position: relative;
+  transition: color var(--transition-fast);
+}
+
+.sidebar-bottom-bar__link--active {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.sidebar-bottom-bar__link:hover {
+  color: var(--color-gray-900);
+}
+
+.sidebar-bottom-bar__badge {
+  position: absolute;
+  top: -0.25rem;
+  right: -0.5rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  background-color: var(--color-danger);
+  color: var(--color-white);
+  border-radius: var(--radius-full);
+  font-size: 0.5625rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}

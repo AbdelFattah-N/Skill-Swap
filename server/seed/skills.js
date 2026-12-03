@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const bcrypt = require('bcryptjs');
 const Skill = require('../models/Skill');
+const Category = require('../models/Category');
 const User = require('../models/User');
 
 dotenv.config();
@@ -54,12 +55,20 @@ const seedDB = async () => {
     await mongoose.connect(mongoUri);
     console.log('MongoDB connected for seeding...');
 
-    // 1. Seed Skills (clear existing & re-insert)
+    // 1. Seed Categories from skillsData
+    const uniqueCategories = Array.from(new Set(skillsData.map((s) => s.category)));
+    await Category.deleteMany({});
+    const createdCategories = await Category.insertMany(
+      uniqueCategories.map((name) => ({ name, description: '' }))
+    );
+    console.log(`Successfully seeded ${createdCategories.length} categories.`);
+
+    // 2. Seed Skills (clear existing & re-insert)
     await Skill.deleteMany({});
     const createdSkills = await Skill.insertMany(skillsData);
     console.log(`Successfully seeded ${createdSkills.length} skills.`);
 
-    // 2. Ensure Admin User exists
+    // 3. Ensure Admin User exists
     const adminEmail = 'admin@skillswap.dev';
     let admin = await User.findOne({ email: adminEmail });
 

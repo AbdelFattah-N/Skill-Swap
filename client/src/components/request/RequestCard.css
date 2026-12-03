@@ -1,0 +1,199 @@
+/* RequestCard Component Styles */
+.request-card {
+  background-color: var(--color-white);
+  border-radius: var(--radius-xl);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--color-gray-200);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  transition: box-shadow var(--transition-fast);
+}
+
+.request-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.request-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.request-card__user-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.request-card__avatar {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-full);
+  color: var(--color-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1rem;
+  box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
+}
+
+.request-card__avatar--received {
+  background-color: var(--color-success);
+}
+
+.request-card__avatar--sent {
+  background-color: var(--color-primary);
+}
+
+.request-card__user-label {
+  font-size: 0.75rem;
+  color: var(--color-gray-500);
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.request-card__user-name {
+  font-weight: 700;
+  color: var(--color-gray-900);
+  font-size: 1rem;
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.request-card__user-name:hover {
+  color: var(--color-primary);
+}
+
+/* Status Badges */
+.request-card__status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.request-card__status-badge--pending {
+  background-color: var(--color-warning-100);
+  color: var(--color-warning-800);
+  border-color: var(--color-warning-200);
+}
+
+.request-card__status-badge--accepted {
+  background-color: var(--color-success-100);
+  color: var(--color-success-800);
+  border-color: var(--color-success-200);
+}
+
+.request-card__status-badge--declined {
+  background-color: var(--color-danger-100);
+  color: var(--color-danger-800);
+  border-color: var(--color-danger-200);
+}
+
+.request-card__status-badge--cancelled {
+  background-color: var(--color-gray-100);
+  color: var(--color-gray-700);
+  border-color: var(--color-gray-200);
+}
+
+.request-card__status-badge--completed {
+  background-color: var(--color-indigo-100);
+  color: var(--color-indigo-800);
+  border-color: var(--color-indigo-200);
+}
+
+/* Summary Grid */
+.request-card__summary {
+  background-color: var(--color-gray-50);
+  border-radius: var(--radius-lg);
+  padding: 0.875rem;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  border: 1px solid var(--color-gray-100);
+}
+
+@media (min-width: 640px) {
+  .request-card__summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.request-card__summary-label {
+  font-size: 0.75rem;
+  color: var(--color-gray-500);
+  font-weight: 600;
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.request-card__summary-skill {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+}
+
+.request-card__summary-skill--teach {
+  color: var(--color-success-800);
+}
+
+.request-card__summary-skill--learn {
+  color: var(--color-primary-800);
+}
+
+/* Message quote */
+.request-card__message {
+  font-size: 0.875rem;
+  color: var(--color-gray-600);
+  font-style: italic;
+  background-color: rgba(249, 250, 251, 0.7);
+  border-left: 4px solid var(--color-primary-200);
+  padding: 0.625rem;
+  border-top-right-radius: var(--radius-sm);
+  border-bottom-right-radius: var(--radius-sm);
+}
+
+/* Footer */
+.request-card__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-gray-100);
+  flex-wrap: wrap;
+}
+
+.request-card__date {
+  font-size: 0.75rem;
+  color: var(--color-gray-400);
+}
+
+.request-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-left: auto;
+}
+
+.request-card__active-note {
+  font-size: 0.875rem;
+  color: var(--color-success-700);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}

@@ -1,46 +1,47 @@
 import React from 'react';
+import { CheckCircle, AlertCircle, Info, AlertTriangle, X } from 'lucide-react';
+import './Toast.css';
 
 export const Toast = ({ message, type = 'info', onClose }) => {
   if (!message) return null;
 
-  const bgColors = {
-    success: '#10b981',
-    error: '#ef4444',
-    info: '#2563eb',
-    warning: '#f59e0b',
+  const typeConfig = {
+    success: {
+      modifier: 'toast--success',
+      icon: CheckCircle,
+    },
+    error: {
+      modifier: 'toast--error',
+      icon: AlertCircle,
+    },
+    warning: {
+      modifier: 'toast--warning',
+      icon: AlertTriangle,
+    },
+    info: {
+      modifier: 'toast--info',
+      icon: Info,
+    },
   };
+
+  const current = typeConfig[type] || typeConfig.info;
+  const Icon = current.icon;
 
   return (
     <div
-      style={{
-        position: 'fixed',
-        bottom: '24px',
-        right: '24px',
-        backgroundColor: bgColors[type] || bgColors.info,
-        color: '#ffffff',
-        padding: '12px 20px',
-        borderRadius: '6px',
-        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '12px',
-        zIndex: 1100,
-        fontSize: '0.9rem',
-      }}
+      role="alert"
+      className={`toast ${current.modifier}`}
     >
-      <span>{message}</span>
+      <Icon className="toast__icon" aria-hidden="true" />
+      <span className="toast__message">{message}</span>
       {onClose && (
         <button
+          type="button"
           onClick={onClose}
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: '#ffffff',
-            fontWeight: 'bold',
-            cursor: 'pointer',
-          }}
+          aria-label="Close notification"
+          className="toast__close-btn"
         >
-          ×
+          <X style={{ width: '1rem', height: '1rem' }} aria-hidden="true" />
         </button>
       )}
     </div>

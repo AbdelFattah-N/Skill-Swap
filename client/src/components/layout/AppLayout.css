@@ -1,0 +1,51 @@
+/* AppLayout Component Styles */
+.app-layout {
+  min-height: 100vh;
+  background-color: var(--color-gray-50);
+  color: var(--color-gray-900);
+}
+
+.app-layout__main {
+  min-width: 0;
+  width: 100%;
+}
+
+.app-layout__container {
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+  max-width: 64rem; /* max-w-5xl */
+  padding-left: 1rem;
+  padding-right: 1rem;
+  padding-top: 5rem;
+  padding-bottom: 6rem;
+}
+
+@media (min-width: 640px) {
+  .app-layout__container {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .app-layout__main {
+    padding-left: 4rem; /* 64px for collapsed tablet sidebar */
+  }
+
+  .app-layout__container {
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-layout__main {
+    padding-left: 16rem; /* 256px for full desktop sidebar */
+  }
+
+  .app-layout__container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}

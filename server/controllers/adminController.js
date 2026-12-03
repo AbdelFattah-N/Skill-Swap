@@ -1,7 +1,10 @@
 const User = require('../models/User');
 const Skill = require('../models/Skill');
+const Category = require('../models/Category');
 const ExchangeRequest = require('../models/ExchangeRequest');
 const Session = require('../models/Session');
+
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // @desc    Get aggregated platform statistics
 // @route   GET /api/admin/stats
@@ -299,7 +302,7 @@ const createSkill = async (req, res, next) => {
 
     // Check case-insensitive duplicate
     const existing = await Skill.findOne({
-      name: { $regex: new RegExp(`^${name.trim()}$`, 'i') },
+      name: { $regex: new RegExp(`^${escapeRegex(name.trim())}$`, 'i') },
     });
 
     if (existing) {
@@ -309,9 +312,21 @@ const createSkill = async (req, res, next) => {
       });
     }
 
+    // Validate category exists in Category collection
+    const categoryDoc = await Category.findOne({
+      name: { $regex: new RegExp(`^${escapeRegex(category.trim())}$`, 'i') },
+    });
+
+    if (!categoryDoc) {
+      return res.status(400).json({
+        success: false,
+        message: `Category '${category.trim()}' does not exist. Please create it first.`,
+      });
+    }
+
     const skill = await Skill.create({
       name: name.trim(),
-      category: category.trim(),
+      category: categoryDoc.name,
       description: description ? description.trim() : '',
     });
 
@@ -343,7 +358,7 @@ const updateSkill = async (req, res, next) => {
     if (name) {
       const existing = await Skill.findOne({
         _id: { $ne: req.params.id },
-        name: { $regex: new RegExp(`^${name.trim()}$`, 'i') },
+        name: { $regex: new RegExp(`^${escapeRegex(name.trim())}$`, 'i') },
       });
       if (existing) {
         return res.status(409).json({
@@ -355,7 +370,16 @@ const updateSkill = async (req, res, next) => {
     }
 
     if (category) {
-      skill.category = category.trim();
+      const categoryDoc = await Category.findOne({
+        name: { $regex: new RegExp(`^${escapeRegex(category.trim())}$`, 'i') },
+      });
+      if (!categoryDoc) {
+        return res.status(400).json({
+          success: false,
+          message: `Category '${category.trim()}' does not exist. Please create it first.`,
+        });
+      }
+      skill.category = categoryDoc.name;
     }
 
     if (description !== undefined) {

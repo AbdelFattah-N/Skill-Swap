@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { BookOpen, Target, Plus, X, ArrowLeft } from 'lucide-react';
 import axiosInstance from '../api/axiosInstance';
 import { useAuth } from '../hooks/useAuth';
-import { Button, Input, Spinner, Toast, SkillLevelBadge } from '../components/common';
+import { Button, Input, Select, Textarea, Spinner, Toast, SkillLevelBadge } from '../components/common';
+import './EditProfile.css';
 
 export const EditProfile = () => {
   const { user: authUser, login } = useAuth();
@@ -20,11 +23,21 @@ export const EditProfile = () => {
   const [skillsWanted, setSkillsWanted] = useState([]);
 
   // Form helpers
+  const [offeredCategoryFilter, setOfferedCategoryFilter] = useState('');
   const [offeredSkillId, setOfferedSkillId] = useState('');
   const [offeredLevel, setOfferedLevel] = useState('intermediate');
 
+  const [wantedCategoryFilter, setWantedCategoryFilter] = useState('');
   const [wantedSkillId, setWantedSkillId] = useState('');
   const [wantedLevel, setWantedLevel] = useState('beginner');
+
+  const { data: categories = [] } = useQuery({
+    queryKey: ['categories'],
+    queryFn: async () => {
+      const res = await axiosInstance.get('/categories');
+      return res.data?.data?.categories || [];
+    },
+  });
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -195,28 +208,31 @@ export const EditProfile = () => {
   }
 
   return (
-    <div style={{ maxWidth: '860px', margin: '30px auto', padding: '0 20px' }}>
-      <div
-        style={{
-          backgroundColor: '#ffffff',
-          borderRadius: '12px',
-          padding: '32px',
-          boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
-        }}
-      >
-        <div style={{ marginBottom: '28px' }}>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 700, margin: '0 0 6px 0', color: '#111827' }}>
-            Edit Your Profile
-          </h1>
-          <p style={{ margin: 0, color: '#6b7280', fontSize: '0.95rem' }}>
-            Update your personal details and manage the skills you teach and learn.
-          </p>
+    <div className="edit-profile-page">
+      <div className="edit-profile-page__card">
+        <div className="edit-profile-page__header">
+          <div>
+            <h1 className="edit-profile-page__title">
+              Edit Your Profile
+            </h1>
+            <p className="edit-profile-page__subtitle">
+              Update your personal details and manage the skills you teach and learn.
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            onClick={() => navigate(`/profile/${authUser?._id}`)}
+            style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}
+          >
+            <ArrowLeft style={{ width: '1rem', height: '1rem' }} />
+            Cancel & Return
+          </Button>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} className="edit-profile-page__form">
           {/* Personal Info */}
-          <div style={{ marginBottom: '28px' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#374151', marginBottom: '16px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <h3 className="edit-profile-page__section-title">
               Personal Information
             </h3>
 
@@ -236,57 +252,42 @@ export const EditProfile = () => {
               onChange={(e) => setLocation(e.target.value)}
             />
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '16px' }}>
-              <label style={{ fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>
-                Biography
-              </label>
-              <textarea
+            <div>
+              <Textarea
+                id="bio"
+                label="Biography"
                 rows={4}
                 maxLength={500}
                 placeholder="Tell others what you are passionate about, your teaching style, or learning goals..."
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                style={{
-                  padding: '10px 14px',
-                  borderRadius: '6px',
-                  border: '1px solid #d1d5db',
-                  fontSize: '0.95rem',
-                  outline: 'none',
-                  fontFamily: 'inherit',
-                }}
               />
-              <span style={{ fontSize: '0.75rem', color: '#9ca3af', alignSelf: 'flex-end' }}>
+              <span style={{ fontSize: '0.75rem', color: 'var(--color-gray-400)', display: 'block', textAlign: 'right', marginTop: '0.25rem' }}>
                 {bio.length}/500
               </span>
             </div>
           </div>
 
           {/* Availability */}
-          <div style={{ marginBottom: '32px' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#374151', marginBottom: '12px' }}>
+          <div style={{ paddingTop: '1rem', borderTop: '1px solid var(--color-gray-100)' }}>
+            <h3 className="edit-profile-page__section-title" style={{ marginBottom: '0.75rem' }}>
               When are you available for exchanges?
             </h3>
-            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+            <div className="edit-profile-page__avail-group">
               {availabilityOptions.map((opt) => (
                 <label
                   key={opt.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '8px 16px',
-                    borderRadius: '8px',
-                    border: availability.includes(opt.id) ? '1.5px solid #2563eb' : '1px solid #e5e7eb',
-                    backgroundColor: availability.includes(opt.id) ? '#eff6ff' : '#ffffff',
-                    cursor: 'pointer',
-                    fontSize: '0.9rem',
-                    fontWeight: availability.includes(opt.id) ? 600 : 400,
-                  }}
+                  className={`edit-profile-page__avail-label ${
+                    availability.includes(opt.id)
+                      ? 'edit-profile-page__avail-label--checked'
+                      : ''
+                  }`}
                 >
                   <input
                     type="checkbox"
                     checked={availability.includes(opt.id)}
                     onChange={() => handleAvailabilityToggle(opt.id)}
+                    style={{ width: '1rem', height: '1rem' }}
                   />
                   {opt.label}
                 </label>
@@ -295,206 +296,210 @@ export const EditProfile = () => {
           </div>
 
           {/* Skills Offered Section */}
-          <div
-            style={{
-              padding: '20px',
-              backgroundColor: '#f8fafc',
-              borderRadius: '8px',
-              border: '1px solid #e2e8f0',
-              marginBottom: '28px',
-            }}
-          >
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#166534', margin: '0 0 12px 0' }}>
-              🎓 Skills You Teach (Offered)
+          <div className="edit-profile-page__skill-box">
+            <h3 className="edit-profile-page__skill-box-title edit-profile-page__skill-box-title--teach">
+              <BookOpen style={{ width: '1.25rem', height: '1.25rem', color: 'var(--color-success)' }} />
+              Skills You Teach (Offered)
             </h3>
 
             {/* Add skill row */}
-            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '16px' }}>
-              <select
-                value={offeredSkillId}
-                onChange={(e) => setOfferedSkillId(e.target.value)}
-                style={{
-                  padding: '9px 12px',
-                  borderRadius: '6px',
-                  border: '1px solid #d1d5db',
-                  fontSize: '0.9rem',
-                  flex: 1,
-                  minWidth: '200px',
+            <div style={{ marginBottom: '0.75rem' }}>
+              <Select
+                id="offered-category-filter"
+                label="Filter by Category"
+                value={offeredCategoryFilter}
+                onChange={(e) => {
+                  setOfferedCategoryFilter(e.target.value);
+                  setOfferedSkillId('');
                 }}
               >
-                <option value="">Select a skill to teach...</option>
-                {availableSkills.map((s) => (
-                  <option key={s._id} value={s._id}>
-                    {s.name} ({s.category})
+                <option value="">All Categories</option>
+                {categories.map((cat) => (
+                  <option key={cat._id} value={cat.name}>
+                    {cat.name}
                   </option>
                 ))}
-              </select>
+              </Select>
+            </div>
 
-              <select
-                value={offeredLevel}
-                onChange={(e) => setOfferedLevel(e.target.value)}
-                style={{
-                  padding: '9px 12px',
-                  borderRadius: '6px',
-                  border: '1px solid #d1d5db',
-                  fontSize: '0.9rem',
-                }}
-              >
-                <option value="beginner">Beginner</option>
-                <option value="intermediate">Intermediate</option>
-                <option value="advanced">Advanced</option>
-              </select>
+            <div className="edit-profile-page__add-row">
+              <div>
+                <Select
+                  id="offered-skill"
+                  label="Select Skill"
+                  value={offeredSkillId}
+                  onChange={(e) => setOfferedSkillId(e.target.value)}
+                >
+                  <option value="">Select a skill to teach...</option>
+                  {availableSkills
+                    .filter((s) => !offeredCategoryFilter || s.category === offeredCategoryFilter)
+                    .map((s) => (
+                      <option key={s._id} value={s._id}>
+                        {s.name} ({s.category})
+                      </option>
+                    ))}
+                </Select>
+              </div>
 
-              <Button variant="secondary" onClick={handleAddOfferedSkill}>
-                + Add Skill
-              </Button>
+              <div>
+                <Select
+                  id="offered-level"
+                  label="Proficiency Level"
+                  value={offeredLevel}
+                  onChange={(e) => setOfferedLevel(e.target.value)}
+                >
+                  <option value="beginner">Beginner</option>
+                  <option value="intermediate">Intermediate</option>
+                  <option value="advanced">Advanced</option>
+                </Select>
+              </div>
+
+              <div>
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={handleAddOfferedSkill}
+                  style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem', minHeight: '42px' }}
+                >
+                  <Plus style={{ width: '1rem', height: '1rem' }} />
+                  Add
+                </Button>
+              </div>
             </div>
 
             {/* List */}
             {skillsOffered.length > 0 ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div className="edit-profile-page__skill-list">
                 {skillsOffered.map((item) => (
                   <div
                     key={item.skill}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '8px 12px',
-                      backgroundColor: '#ffffff',
-                      border: '1px solid #e5e7eb',
-                      borderRadius: '6px',
-                    }}
+                    className="edit-profile-page__skill-item"
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <span style={{ fontWeight: 600, color: '#1f2937' }}>{item.skillName}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
+                      <span style={{ fontWeight: 600, color: 'var(--color-gray-800)', fontSize: '0.875rem' }}>{item.skillName}</span>
                       <SkillLevelBadge level={item.level} />
                     </div>
                     <button
                       type="button"
                       onClick={() => handleRemoveOfferedSkill(item.skill)}
-                      style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: '#ef4444',
-                        cursor: 'pointer',
-                        fontSize: '1rem',
-                        fontWeight: 'bold',
-                      }}
+                      className="edit-profile-page__remove-btn"
+                      aria-label={`Remove ${item.skillName}`}
                     >
-                      × Remove
+                      <X style={{ width: '1rem', height: '1rem' }} />
                     </button>
                   </div>
                 ))}
               </div>
             ) : (
-              <p style={{ color: '#9ca3af', fontSize: '0.85rem', margin: 0 }}>
-                No skills added yet. Select one above and click '+ Add Skill'.
+              <p style={{ color: 'var(--color-gray-400)', fontSize: '0.75rem', margin: 0 }}>
+                No skills added yet. Select one above and click 'Add'.
               </p>
             )}
           </div>
 
           {/* Skills Wanted Section */}
-          <div
-            style={{
-              padding: '20px',
-              backgroundColor: '#f8fafc',
-              borderRadius: '8px',
-              border: '1px solid #e2e8f0',
-              marginBottom: '32px',
-            }}
-          >
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#1e40af', margin: '0 0 12px 0' }}>
-              🎯 Skills You Want to Learn
+          <div className="edit-profile-page__skill-box">
+            <h3 className="edit-profile-page__skill-box-title edit-profile-page__skill-box-title--learn">
+              <Target style={{ width: '1.25rem', height: '1.25rem', color: 'var(--color-primary)' }} />
+              Skills You Want to Learn
             </h3>
 
             {/* Add skill row */}
-            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '16px' }}>
-              <select
-                value={wantedSkillId}
-                onChange={(e) => setWantedSkillId(e.target.value)}
-                style={{
-                  padding: '9px 12px',
-                  borderRadius: '6px',
-                  border: '1px solid #d1d5db',
-                  fontSize: '0.9rem',
-                  flex: 1,
-                  minWidth: '200px',
+            <div style={{ marginBottom: '0.75rem' }}>
+              <Select
+                id="wanted-category-filter"
+                label="Filter by Category"
+                value={wantedCategoryFilter}
+                onChange={(e) => {
+                  setWantedCategoryFilter(e.target.value);
+                  setWantedSkillId('');
                 }}
               >
-                <option value="">Select a skill to learn...</option>
-                {availableSkills.map((s) => (
-                  <option key={s._id} value={s._id}>
-                    {s.name} ({s.category})
+                <option value="">All Categories</option>
+                {categories.map((cat) => (
+                  <option key={cat._id} value={cat.name}>
+                    {cat.name}
                   </option>
                 ))}
-              </select>
+              </Select>
+            </div>
 
-              <select
-                value={wantedLevel}
-                onChange={(e) => setWantedLevel(e.target.value)}
-                style={{
-                  padding: '9px 12px',
-                  borderRadius: '6px',
-                  border: '1px solid #d1d5db',
-                  fontSize: '0.9rem',
-                }}
-              >
-                <option value="beginner">Beginner</option>
-                <option value="intermediate">Intermediate</option>
-                <option value="advanced">Advanced</option>
-              </select>
+            <div className="edit-profile-page__add-row">
+              <div>
+                <Select
+                  id="wanted-skill"
+                  label="Select Skill"
+                  value={wantedSkillId}
+                  onChange={(e) => setWantedSkillId(e.target.value)}
+                >
+                  <option value="">Select a skill to learn...</option>
+                  {availableSkills
+                    .filter((s) => !wantedCategoryFilter || s.category === wantedCategoryFilter)
+                    .map((s) => (
+                      <option key={s._id} value={s._id}>
+                        {s.name} ({s.category})
+                      </option>
+                    ))}
+                </Select>
+              </div>
 
-              <Button variant="secondary" onClick={handleAddWantedSkill}>
-                + Add Skill
-              </Button>
+              <div>
+                <Select
+                  id="wanted-level"
+                  label="Target Level"
+                  value={wantedLevel}
+                  onChange={(e) => setWantedLevel(e.target.value)}
+                >
+                  <option value="beginner">Beginner</option>
+                  <option value="intermediate">Intermediate</option>
+                  <option value="advanced">Advanced</option>
+                </Select>
+              </div>
+
+              <div>
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={handleAddWantedSkill}
+                  style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem', minHeight: '42px' }}
+                >
+                  <Plus style={{ width: '1rem', height: '1rem' }} />
+                  Add
+                </Button>
+              </div>
             </div>
 
             {/* List */}
             {skillsWanted.length > 0 ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div className="edit-profile-page__skill-list">
                 {skillsWanted.map((item) => (
                   <div
                     key={item.skill}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '8px 12px',
-                      backgroundColor: '#ffffff',
-                      border: '1px solid #e5e7eb',
-                      borderRadius: '6px',
-                    }}
+                    className="edit-profile-page__skill-item"
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <span style={{ fontWeight: 600, color: '#1f2937' }}>{item.skillName}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
+                      <span style={{ fontWeight: 600, color: 'var(--color-gray-800)', fontSize: '0.875rem' }}>{item.skillName}</span>
                       <SkillLevelBadge level={item.level} />
                     </div>
                     <button
                       type="button"
                       onClick={() => handleRemoveWantedSkill(item.skill)}
-                      style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: '#ef4444',
-                        cursor: 'pointer',
-                        fontSize: '1rem',
-                        fontWeight: 'bold',
-                      }}
+                      className="edit-profile-page__remove-btn"
+                      aria-label={`Remove ${item.skillName}`}
                     >
-                      × Remove
+                      <X style={{ width: '1rem', height: '1rem' }} />
                     </button>
                   </div>
                 ))}
               </div>
             ) : (
-              <p style={{ color: '#9ca3af', fontSize: '0.85rem', margin: 0 }}>
-                No desired skills added yet. Select one above and click '+ Add Skill'.
+              <p style={{ color: 'var(--color-gray-400)', fontSize: '0.75rem', margin: 0 }}>
+                No desired skills added yet. Select one above and click 'Add'.
               </p>
             )}
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+          <div className="edit-profile-page__actions">
             <Button
               variant="secondary"
               type="button"

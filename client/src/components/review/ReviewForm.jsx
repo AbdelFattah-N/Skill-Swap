@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
+import { BookOpen } from 'lucide-react';
 import axiosInstance from '../../api/axiosInstance';
-import { Modal, Button } from '../common';
+import { Modal, Button, Textarea } from '../common';
 import { StarRating } from './StarRating';
+import './ReviewForm.css';
 
 export const ReviewForm = ({ isOpen, onClose, session, currentUserId, onReviewSubmitted }) => {
   const [rating, setRating] = useState(5);
@@ -46,36 +48,29 @@ export const ReviewForm = ({ isOpen, onClose, session, currentUserId, onReviewSu
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Leave a Session Review">
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <form onSubmit={handleSubmit} className="review-form">
         {/* Session context */}
-        <div
-          style={{
-            backgroundColor: '#f8fafc',
-            borderRadius: '8px',
-            padding: '12px 16px',
-            border: '1px solid #e2e8f0',
-            fontSize: '0.9rem',
-          }}
-        >
-          <div style={{ color: '#64748b', fontSize: '0.8rem', textTransform: 'uppercase', fontWeight: 600 }}>
+        <div className="review-form__context">
+          <div className="review-form__context-label">
             {isTeacher ? 'Reviewing Learner' : 'Reviewing Teacher'}
           </div>
-          <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '1.05rem', marginTop: '2px' }}>
+          <div className="review-form__partner-name">
             {partner?.name || 'Swap Partner'}
           </div>
-          <div style={{ color: '#475569', fontSize: '0.85rem', marginTop: '4px' }}>
-            🎓 Skill: <strong>{session.skill?.name || 'Skill Exchange'}</strong>
+          <div className="review-form__skill-badge">
+            <BookOpen style={{ width: '0.875rem', height: '0.875rem', color: 'var(--color-primary)', flexShrink: 0 }} />
+            <span>Skill: <strong style={{ color: 'var(--color-gray-800)' }}>{session.skill?.name || 'Skill Exchange'}</strong></span>
           </div>
         </div>
 
         {/* Rating Picker */}
         <div>
-          <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: 600, color: '#374151', marginBottom: '8px' }}>
-            Your Rating <span style={{ color: '#ef4444' }}>*</span>
+          <label className="review-form__rating-label">
+            Your Rating <span style={{ color: 'var(--color-danger)' }}>*</span>
           </label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <StarRating rating={rating} onRatingChange={setRating} size={32} />
-            <span style={{ fontSize: '1rem', fontWeight: 700, color: '#f59e0b' }}>
+          <div className="review-form__rating-row">
+            <StarRating rating={rating} onRatingChange={setRating} size={30} />
+            <span className="review-form__rating-val">
               {rating} / 5
             </span>
           </div>
@@ -83,53 +78,32 @@ export const ReviewForm = ({ isOpen, onClose, session, currentUserId, onReviewSu
 
         {/* Comment field */}
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-            <label style={{ fontSize: '0.9rem', fontWeight: 600, color: '#374151' }}>
-              Feedback & Comments (Optional)
-            </label>
-            <span style={{ fontSize: '0.75rem', color: comment.length > 450 ? '#ef4444' : '#9ca3af' }}>
-              {comment.length} / 500
-            </span>
-          </div>
-          <textarea
+          <Textarea
+            id="review-comment"
+            label="Feedback & Comments (Optional)"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             maxLength={500}
             rows={4}
             placeholder="Share your experience learning with or teaching this partner..."
-            style={{
-              width: '100%',
-              padding: '10px 12px',
-              borderRadius: '8px',
-              border: '1px solid #d1d5db',
-              fontSize: '0.9rem',
-              fontFamily: 'inherit',
-              resize: 'vertical',
-              boxSizing: 'border-box',
-            }}
           />
+          <div className="review-form__char-count">
+            {comment.length} / 500
+          </div>
         </div>
 
         {error && (
-          <div
-            style={{
-              backgroundColor: '#fef2f2',
-              color: '#b91c1c',
-              padding: '10px 12px',
-              borderRadius: '6px',
-              fontSize: '0.85rem',
-            }}
-          >
+          <div className="review-form__error">
             {error}
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '8px' }}>
+        <div className="review-form__actions">
           <Button type="button" variant="secondary" onClick={onClose} disabled={submitting}>
             Cancel
           </Button>
-          <Button type="submit" variant="primary" disabled={submitting}>
-            {submitting ? 'Submitting...' : 'Submit Review'}
+          <Button type="submit" variant="primary" loading={submitting}>
+            Submit Review
           </Button>
         </div>
       </form>

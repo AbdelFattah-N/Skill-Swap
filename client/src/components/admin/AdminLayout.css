@@ -1,0 +1,28 @@
+/* AdminLayout Component Styles */
+.admin-layout {
+  width: 100%;
+  min-width: 0;
+}
+
+.admin-layout__header {
+  margin-bottom: 1.5rem;
+}
+
+.admin-layout__title {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
+  color: var(--color-gray-900);
+  margin: 0;
+}
+
+.admin-layout__subtitle {
+  margin-top: 0.25rem;
+  margin-bottom: 0;
+  color: var(--color-gray-500);
+  font-size: 0.875rem;
+}
+
+.admin-layout__content {
+  width: 100%;
+}

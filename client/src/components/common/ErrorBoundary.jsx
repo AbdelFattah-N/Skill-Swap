@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button } from './Button';
+import './ErrorBoundary.css';
 
 export class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -23,26 +24,15 @@ export class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div
-          style={{
-            maxWidth: '600px',
-            margin: '80px auto',
-            padding: '32px',
-            backgroundColor: '#ffffff',
-            borderRadius: '12px',
-            border: '1px solid #fee2e2',
-            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
-            textAlign: 'center',
-          }}
-        >
-          <div style={{ fontSize: '3rem', marginBottom: '16px' }}>⚠️</div>
-          <h2 style={{ fontSize: '1.4rem', fontWeight: 700, color: '#991b1b', margin: '0 0 8px 0' }}>
+        <div className="error-boundary">
+          <div className="error-boundary__icon">⚠️</div>
+          <h2 className="error-boundary__title">
             Something went wrong
           </h2>
-          <p style={{ color: '#6b7280', fontSize: '0.95rem', margin: '0 0 24px 0', lineHeight: 1.5 }}>
+          <p className="error-boundary__description">
             An unexpected error occurred while rendering this page. You can try refreshing the page or navigating back.
           </p>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '12px' }}>
+          <div className="error-boundary__actions">
             <Button variant="primary" onClick={this.handleReload}>
               Refresh Page
             </Button>

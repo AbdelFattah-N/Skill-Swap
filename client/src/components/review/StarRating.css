@@ -1,0 +1,54 @@
+/* StarRating Component Styles */
+.star-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.star-rating__btn {
+  padding: 0.125rem;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--transition-fast);
+}
+
+.star-rating__btn--read-only {
+  cursor: default;
+}
+
+.star-rating__btn--interactive {
+  cursor: pointer;
+}
+
+.star-rating__btn--interactive:hover {
+  transform: scale(1.1);
+}
+
+.star-rating__btn--interactive:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-warning-400);
+}
+
+.star-rating__icon {
+  transition: color var(--transition-fast), fill var(--transition-fast);
+}
+
+.star-rating__icon--filled {
+  color: var(--color-warning-400);
+  fill: var(--color-warning-400);
+}
+
+.star-rating__icon--empty {
+  color: var(--color-gray-300);
+  fill: none;
+}
+
+.star-rating__number {
+  margin-left: 0.375rem;
+  font-weight: 700;
+  color: var(--color-gray-700);
+}

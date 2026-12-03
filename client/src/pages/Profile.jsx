@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { MapPin, Mail, Clock, BookOpen, Target, Edit3, Search } from 'lucide-react';
 import axiosInstance from '../api/axiosInstance';
 import { useAuth } from '../hooks/useAuth';
 import { Spinner, Button, SkillLevelBadge } from '../components/common';
 import { ReviewList, StarRating } from '../components/review';
+import './Profile.css';
 
 export const Profile = () => {
   const { userId } = useParams();
@@ -47,8 +49,8 @@ export const Profile = () => {
 
   if (error || !profileUser) {
     return (
-      <div style={{ maxWidth: '800px', margin: '40px auto', padding: '0 20px', textAlign: 'center' }}>
-        <div style={{ backgroundColor: '#fef2f2', color: '#b91c1c', padding: '16px', borderRadius: '8px', marginBottom: '20px' }}>
+      <div style={{ maxWidth: '32rem', margin: '3rem auto', padding: '0 1rem', textAlign: 'center' }}>
+        <div style={{ backgroundColor: 'var(--color-danger-50)', border: '1px solid var(--color-danger-200)', color: 'var(--color-danger-700)', padding: '1rem', borderRadius: 'var(--radius-xl)', marginBottom: '1rem', fontSize: '0.875rem' }}>
           {error || 'User profile could not be found'}
         </div>
         <Link to="/" style={{ textDecoration: 'none' }}>
@@ -59,51 +61,33 @@ export const Profile = () => {
   }
 
   return (
-    <div style={{ maxWidth: '860px', margin: '30px auto', padding: '0 20px' }}>
+    <div className="profile-page">
       {/* Profile Header Card */}
-      <div
-        style={{
-          backgroundColor: '#ffffff',
-          borderRadius: '12px',
-          padding: '32px',
-          boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
-          marginBottom: '24px',
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
-          <div style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-            <div
-              style={{
-                width: '72px',
-                height: '72px',
-                borderRadius: '50%',
-                backgroundColor: '#2563eb',
-                color: '#ffffff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '1.75rem',
-                fontWeight: 700,
-              }}
-            >
+      <div className="profile-page__header-card">
+        <div className="profile-page__top-row">
+          <div className="profile-page__user-info">
+            <div className="profile-page__avatar">
               {profileUser.name ? profileUser.name.charAt(0).toUpperCase() : 'U'}
             </div>
             <div>
-              <h1 style={{ fontSize: '1.6rem', fontWeight: 700, margin: '0 0 4px 0', color: '#111827' }}>
+              <h1 className="profile-page__name">
                 {profileUser.name}
               </h1>
-              <p style={{ margin: 0, color: '#6b7280', fontSize: '0.95rem' }}>
-                {profileUser.location ? `📍 ${profileUser.location}` : 'No location specified'}
+              <p className="profile-page__detail-row">
+                <MapPin style={{ width: '1rem', height: '1rem', color: 'var(--color-gray-400)', flexShrink: 0 }} />
+                <span>{profileUser.location || 'No location specified'}</span>
               </p>
-              {profileUser.email && (
-                <p style={{ margin: '4px 0 0 0', color: '#6b7280', fontSize: '0.85rem' }}>
-                  ✉️ {profileUser.email}
+              {/* Privacy: only show email to account owner */}
+              {isOwnProfile && profileUser.email && (
+                <p className="profile-page__detail-row">
+                  <Mail style={{ width: '1rem', height: '1rem', color: 'var(--color-gray-400)', flexShrink: 0 }} />
+                  <span>{profileUser.email}</span>
                 </p>
               )}
               {/* Rating Summary */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
+              <div className="profile-page__rating-row">
                 <StarRating rating={profileUser.avgRating || 0} readOnly size={16} showNumber />
-                <span style={{ fontSize: '0.8rem', color: '#6b7280' }}>
+                <span style={{ fontSize: '0.75rem', color: 'var(--color-gray-500)' }}>
                   ({profileUser.totalReviews || 0} {profileUser.totalReviews === 1 ? 'review' : 'reviews'})
                 </span>
               </div>
@@ -113,96 +97,82 @@ export const Profile = () => {
           <div>
             {isOwnProfile ? (
               <Link to="/profile/edit" style={{ textDecoration: 'none' }}>
-                <Button variant="primary">Edit Profile</Button>
+                <Button variant="primary" style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+                  <Edit3 style={{ width: '1rem', height: '1rem' }} />
+                  Edit Profile
+                </Button>
               </Link>
             ) : (
               <Link to="/matches" style={{ textDecoration: 'none' }}>
-                <Button variant="primary">Find Compatible Matches</Button>
+                <Button variant="primary" style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+                  <Search style={{ width: '1rem', height: '1rem' }} />
+                  Find Compatible Matches
+                </Button>
               </Link>
             )}
           </div>
         </div>
 
         {/* Bio */}
-        <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid #f3f4f6' }}>
-          <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#374151', margin: '0 0 8px 0' }}>
+        <div className="profile-page__section">
+          <h3 className="profile-page__section-title">
             About Me
           </h3>
-          <p style={{ margin: 0, color: '#4b5563', lineHeight: 1.6 }}>
+          <p className="profile-page__section-content">
             {profileUser.bio || 'No biography provided yet.'}
           </p>
         </div>
 
         {/* Availability */}
-        <div style={{ marginTop: '20px' }}>
-          <h3 style={{ fontSize: '1rem', fontWeight: 600, color: '#374151', margin: '0 0 8px 0' }}>
+        <div style={{ marginTop: '1.25rem' }}>
+          <h3 className="profile-page__section-title">
             Availability
           </h3>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div className="profile-page__avail-tags">
             {profileUser.availability && profileUser.availability.length > 0 ? (
               profileUser.availability.map((slot) => (
                 <span
                   key={slot}
-                  style={{
-                    backgroundColor: '#f3f4f6',
-                    color: '#374151',
-                    padding: '4px 12px',
-                    borderRadius: '6px',
-                    fontSize: '0.85rem',
-                    textTransform: 'capitalize',
-                  }}
+                  className="profile-page__avail-tag"
                 >
-                  🕒 {slot.replace('-', ' ')}
+                  <Clock style={{ width: '0.875rem', height: '0.875rem', color: 'var(--color-gray-500)' }} />
+                  {slot.replace('-', ' ')}
                 </span>
               ))
             ) : (
-              <span style={{ color: '#9ca3af', fontSize: '0.9rem' }}>Flexible / Not specified</span>
+              <span style={{ color: 'var(--color-gray-400)', fontSize: '0.875rem' }}>Flexible / Not specified</span>
             )}
           </div>
         </div>
       </div>
 
       {/* Skills Sections */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '24px' }}>
+      <div className="profile-page__skills-grid">
         {/* Skills Offered */}
-        <div
-          style={{
-            backgroundColor: '#ffffff',
-            borderRadius: '12px',
-            padding: '24px',
-            boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#166534', margin: 0 }}>
-              🎓 Skills I Can Teach
+        <div className="profile-page__skill-card">
+          <div className="profile-page__skill-card-header">
+            <h2 className="profile-page__skill-card-title profile-page__skill-card-title--teach">
+              <BookOpen style={{ width: '1.25rem', height: '1.25rem', color: 'var(--color-success)' }} />
+              Skills I Can Teach
             </h2>
-            <span style={{ fontSize: '0.85rem', color: '#6b7280' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--color-gray-500)' }}>
               {profileUser.skillsOffered?.length || 0} skills
             </span>
           </div>
 
           {profileUser.skillsOffered && profileUser.skillsOffered.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div className="profile-page__skill-list">
               {profileUser.skillsOffered.map((item, idx) => (
                 <div
                   key={idx}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '12px 14px',
-                    backgroundColor: '#f0fdf4',
-                    border: '1px solid #dcfce7',
-                    borderRadius: '8px',
-                  }}
+                  className="profile-page__skill-item profile-page__skill-item--teach"
                 >
                   <div>
-                    <div style={{ fontWeight: 600, color: '#166534' }}>
+                    <div style={{ fontWeight: 600, color: 'var(--color-success-800)', fontSize: '0.875rem' }}>
                       {item.skill?.name || 'Unknown Skill'}
                     </div>
                     {item.skill?.category && (
-                      <div style={{ fontSize: '0.75rem', color: '#15803d' }}>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--color-success-700)', marginTop: '0.125rem' }}>
                         {item.skill.category}
                       </div>
                     )}
@@ -212,51 +182,37 @@ export const Profile = () => {
               ))}
             </div>
           ) : (
-            <p style={{ color: '#9ca3af', fontSize: '0.9rem', margin: 0 }}>
+            <p style={{ color: 'var(--color-gray-400)', fontSize: '0.875rem', margin: 0 }}>
               No teaching skills listed yet.
             </p>
           )}
         </div>
 
         {/* Skills Wanted */}
-        <div
-          style={{
-            backgroundColor: '#ffffff',
-            borderRadius: '12px',
-            padding: '24px',
-            boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#1e40af', margin: 0 }}>
-              🎯 Skills I Want to Learn
+        <div className="profile-page__skill-card">
+          <div className="profile-page__skill-card-header">
+            <h2 className="profile-page__skill-card-title profile-page__skill-card-title--learn">
+              <Target style={{ width: '1.25rem', height: '1.25rem', color: 'var(--color-primary)' }} />
+              Skills I Want to Learn
             </h2>
-            <span style={{ fontSize: '0.85rem', color: '#6b7280' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--color-gray-500)' }}>
               {profileUser.skillsWanted?.length || 0} skills
             </span>
           </div>
 
           {profileUser.skillsWanted && profileUser.skillsWanted.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div className="profile-page__skill-list">
               {profileUser.skillsWanted.map((item, idx) => (
                 <div
                   key={idx}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '12px 14px',
-                    backgroundColor: '#eff6ff',
-                    border: '1px solid #dbeafe',
-                    borderRadius: '8px',
-                  }}
+                  className="profile-page__skill-item profile-page__skill-item--learn"
                 >
                   <div>
-                    <div style={{ fontWeight: 600, color: '#1e40af' }}>
+                    <div style={{ fontWeight: 600, color: 'var(--color-primary-800)', fontSize: '0.875rem' }}>
                       {item.skill?.name || 'Unknown Skill'}
                     </div>
                     {item.skill?.category && (
-                      <div style={{ fontSize: '0.75rem', color: '#2563eb' }}>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--color-primary-700)', marginTop: '0.125rem' }}>
                         {item.skill.category}
                       </div>
                     )}
@@ -266,7 +222,7 @@ export const Profile = () => {
               ))}
             </div>
           ) : (
-            <p style={{ color: '#9ca3af', fontSize: '0.9rem', margin: 0 }}>
+            <p style={{ color: 'var(--color-gray-400)', fontSize: '0.875rem', margin: 0 }}>
               No learning goals listed yet.
             </p>
           )}

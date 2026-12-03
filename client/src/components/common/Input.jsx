@@ -1,4 +1,5 @@
 import React from 'react';
+import './Input.css';
 
 export const Input = ({
   label,
@@ -9,33 +10,64 @@ export const Input = ({
   onChange,
   placeholder,
   required = false,
+  disabled = false,
+  className = '',
+  wrapperClassName = '',
+  leftIcon,
+  rightIcon,
   ...props
 }) => {
+  const renderIcon = (icon) => {
+    if (!icon) return null;
+    if (React.isValidElement(icon)) return icon;
+    if (typeof icon === 'function') {
+      const IconComponent = icon;
+      return <IconComponent style={{ width: '1rem', height: '1rem' }} aria-hidden="true" />;
+    }
+    return icon;
+  };
+
+  const fieldClasses = [
+    'input-field',
+    leftIcon ? 'input-field--has-left-icon' : '',
+    rightIcon ? 'input-field--has-right-icon' : '',
+    error ? 'input-field--error' : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '16px' }}>
+    <div className={`input-wrapper ${wrapperClassName}`.trim()}>
       {label && (
-        <label htmlFor={id} style={{ fontSize: '0.875rem', fontWeight: '500', color: '#374151' }}>
-          {label} {required && <span style={{ color: '#ef4444' }}>*</span>}
+        <label htmlFor={id} className="input-label">
+          {label} {required && <span className="input-label__required">*</span>}
         </label>
       )}
-      <input
-        id={id}
-        type={type}
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        required={required}
-        style={{
-          padding: '10px 14px',
-          borderRadius: '6px',
-          border: error ? '1.5px solid #ef4444' : '1px solid #d1d5db',
-          fontSize: '0.95rem',
-          outline: 'none',
-          transition: 'border-color 0.15s ease',
-        }}
-        {...props}
-      />
-      {error && <span style={{ fontSize: '0.8rem', color: '#ef4444' }}>{error}</span>}
+      <div className="input-container">
+        {leftIcon && (
+          <div className="input-icon input-icon--left">
+            {renderIcon(leftIcon)}
+          </div>
+        )}
+        <input
+          id={id}
+          type={type}
+          value={value}
+          onChange={onChange}
+          placeholder={placeholder}
+          required={required}
+          disabled={disabled}
+          className={fieldClasses}
+          {...props}
+        />
+        {rightIcon && (
+          <div className="input-icon input-icon--right">
+            {renderIcon(rightIcon)}
+          </div>
+        )}
+      </div>
+      {error && <p className="input-error">{error}</p>}
     </div>
   );
 };

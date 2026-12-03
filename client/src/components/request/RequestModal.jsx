@@ -1,21 +1,22 @@
 import React, { useState } from 'react';
 import axiosInstance from '../../api/axiosInstance';
-import { Modal, Button, Toast } from '../common';
+import { Modal, Button, Toast, Select, Textarea } from '../common';
+import './RequestModal.css';
 
 export const RequestModal = ({ isOpen, onClose, match, onSentSuccess }) => {
-  if (!match) return null;
-
-  const { user, sharedOffered, sharedWanted } = match;
-
   const [selectedOffered, setSelectedOffered] = useState(
-    sharedOffered[0]?.skill?._id || ''
+    match?.sharedOffered?.[0]?.skill?._id || ''
   );
   const [selectedWanted, setSelectedWanted] = useState(
-    sharedWanted[0]?.skill?._id || ''
+    match?.sharedWanted?.[0]?.skill?._id || ''
   );
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState(null);
+
+  if (!match) return null;
+
+  const { user, sharedOffered, sharedWanted } = match;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -51,26 +52,18 @@ export const RequestModal = ({ isOpen, onClose, match, onSentSuccess }) => {
   return (
     <>
       <Modal isOpen={isOpen} onClose={onClose} title={`Swap Skills with ${user.name}`}>
-        <form onSubmit={handleSubmit}>
-          <p style={{ margin: '0 0 16px 0', fontSize: '0.9rem', color: '#6b7280' }}>
-            Select the skills you want to exchange with <strong>{user.name}</strong>.
+        <form onSubmit={handleSubmit} className="request-modal-form">
+          <p className="request-modal__intro">
+            Select the skills you want to exchange with <strong className="request-modal__partner-name">{user.name}</strong>.
           </p>
 
           {/* Skill I Teach */}
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#166534', marginBottom: '6px' }}>
-              Skill You Will Teach:
-            </label>
-            <select
+          <div>
+            <Select
+              id="skill-teach"
+              label="Skill You Will Teach"
               value={selectedOffered}
               onChange={(e) => setSelectedOffered(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                borderRadius: '6px',
-                border: '1px solid #d1d5db',
-                fontSize: '0.9rem',
-              }}
               required
             >
               {sharedOffered.map((item) => (
@@ -78,24 +71,16 @@ export const RequestModal = ({ isOpen, onClose, match, onSentSuccess }) => {
                   {item.skill.name} (Your Level: {item.yourLevel})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Skill I Want */}
-          <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#1e40af', marginBottom: '6px' }}>
-              Skill You Want From {user.name}:
-            </label>
-            <select
+          <div>
+            <Select
+              id="skill-want"
+              label={`Skill You Want From ${user.name}`}
               value={selectedWanted}
               onChange={(e) => setSelectedWanted(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                borderRadius: '6px',
-                border: '1px solid #d1d5db',
-                fontSize: '0.9rem',
-              }}
               required
             >
               {sharedWanted.map((item) => (
@@ -103,33 +88,23 @@ export const RequestModal = ({ isOpen, onClose, match, onSentSuccess }) => {
                   {item.skill.name} (Their Level: {item.theirLevel})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Message */}
-          <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#374151', marginBottom: '6px' }}>
-              Personal Introduction (Optional):
-            </label>
-            <textarea
+          <div>
+            <Textarea
+              id="request-message"
+              label="Personal Introduction (Optional)"
               rows={3}
               maxLength={300}
               placeholder="Hi! I'd love to learn from you and share my experience..."
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                borderRadius: '6px',
-                border: '1px solid #d1d5db',
-                fontSize: '0.9rem',
-                fontFamily: 'inherit',
-                boxSizing: 'border-box',
-              }}
             />
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+          <div className="request-modal__actions">
             <Button variant="secondary" onClick={onClose} type="button">
               Cancel
             </Button>

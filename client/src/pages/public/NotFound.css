@@ -1,0 +1,45 @@
+/* NotFound Page Styles */
+.not-found {
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.not-found__icon-wrap {
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary-50);
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
+.not-found__code {
+  font-size: 3rem;
+  line-height: 1;
+  font-weight: 800;
+  color: var(--color-primary);
+  margin: 0;
+}
+
+.not-found__title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-gray-900);
+  margin-top: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.not-found__description {
+  color: var(--color-gray-500);
+  margin-bottom: 1.5rem;
+  max-width: 24rem;
+  font-size: 0.875rem;
+}

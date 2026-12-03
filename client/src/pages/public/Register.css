@@ -1,0 +1,115 @@
+/* Register Page Styles */
+.register-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-gray-50);
+  padding: 2.5rem 1rem;
+}
+
+.register-page__container {
+  width: 100%;
+  max-width: 24rem;
+}
+
+.register-page__header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.register-page__logo-icon {
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-xl);
+  background-color: var(--color-primary);
+  color: var(--color-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-md);
+  margin-bottom: 0.75rem;
+}
+
+.register-page__title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--color-gray-900);
+  margin: 0;
+}
+
+.register-page__title-highlight {
+  color: var(--color-primary);
+}
+
+.register-page__subtitle {
+  font-size: 0.875rem;
+  color: var(--color-gray-500);
+  margin-top: 0.25rem;
+  margin-bottom: 0;
+  text-align: center;
+}
+
+.register-page__card {
+  background-color: var(--color-white);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--color-gray-200);
+  padding: 1.75rem;
+}
+
+.register-page__error {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-danger-50);
+  border: 1px solid var(--color-danger-200);
+  color: var(--color-danger-700);
+  font-size: 0.875rem;
+}
+
+.register-page__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.register-page__toggle-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--color-gray-400);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: color var(--transition-fast);
+}
+
+.register-page__toggle-btn:hover {
+  color: var(--color-gray-600);
+}
+
+.register-page__toggle-btn:focus-visible {
+  outline: none;
+}
+
+.register-page__footer-text {
+  margin-top: 1.25rem;
+  margin-bottom: 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--color-gray-500);
+}
+
+.register-page__link {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.register-page__link:hover {
+  text-decoration: underline;
+}

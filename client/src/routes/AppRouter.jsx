@@ -1,52 +1,114 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { Login } from '../pages/Login';
-import { Register } from '../pages/Register';
-import { Home } from '../pages/Home';
+import { Landing } from '../pages/public/Landing';
+import { Login } from '../pages/public/Login';
+import { Register } from '../pages/public/Register';
 import { Profile } from '../pages/Profile';
 import { EditProfile } from '../pages/EditProfile';
 import { Matches } from '../pages/Matches';
 import { Requests } from '../pages/Requests';
 import { Chat } from '../pages/Chat';
 import { Sessions } from '../pages/Sessions';
-import { NotFound } from '../pages/NotFound';
+import { NotFound } from '../pages/public/NotFound';
 import { AdminDashboard } from '../pages/admin/AdminDashboard';
 import { AdminUsers } from '../pages/admin/AdminUsers';
 import { AdminSkills } from '../pages/admin/AdminSkills';
-import { ProtectedRoute, AdminRoute } from './ProtectedRoute';
-import { Navbar } from '../components/layout/Navbar';
-import { ErrorBoundary } from '../components/common';
+import { AdminCategories } from '../pages/admin/AdminCategories';
+import { ProtectedRoute, MemberRoute, AdminRoute } from './ProtectedRoute';
+import { AppLayout, PublicHeader } from '../components/layout';
+import { ErrorBoundary, Spinner } from '../components/common';
+import { useAuth } from '../hooks/useAuth';
+
+/**
+ * RootRoute:
+ * - Unauthenticated visitors -> Landing Page explaining SkillSwap with CTA buttons.
+ * - Authenticated admin -> /admin
+ * - Authenticated member -> /matches
+ */
+const RootRoute = () => {
+  const { isAuthenticated, isAdmin, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: 'var(--color-gray-50)' }}>
+        <Spinner size={36} />
+      </div>
+    );
+  }
+
+  if (isAuthenticated) {
+    return isAdmin ? <Navigate to="/admin" replace /> : <Navigate to="/matches" replace />;
+  }
+
+  return (
+    <>
+      <PublicHeader />
+      <Landing />
+    </>
+  );
+};
 
 export const AppRouter = () => {
   return (
     <ErrorBoundary>
-      <Navbar />
       <Routes>
-        {/* Public Routes */}
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        {/* Root Route: Shows Landing Page to visitors, or redirects logged-in users */}
+        <Route path="/" element={<RootRoute />} />
 
-        {/* Protected Routes */}
+        {/* Public Auth Routes */}
+        <Route
+          path="/login"
+          element={
+            <>
+              <PublicHeader />
+              <Login />
+            </>
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            <>
+              <PublicHeader />
+              <Register />
+            </>
+          }
+        />
+
+        {/* Authenticated Routes wrapped in Left Sidebar AppLayout */}
         <Route element={<ProtectedRoute />}>
-          <Route path="/" element={<Home />} />
-          <Route path="/matches" element={<Matches />} />
-          <Route path="/requests" element={<Requests />} />
-          <Route path="/sessions" element={<Sessions />} />
-          <Route path="/chat" element={<Chat />} />
-          <Route path="/chat/:id" element={<Chat />} />
-          <Route path="/profile/edit" element={<EditProfile />} />
-          <Route path="/profile/:userId" element={<Profile />} />
-        </Route>
+          <Route element={<AppLayout />}>
+            {/* Member-Only Routes */}
+            <Route element={<MemberRoute />}>
+              <Route path="/matches" element={<Matches />} />
+              <Route path="/requests" element={<Requests />} />
+              <Route path="/sessions" element={<Sessions />} />
+              <Route path="/chat" element={<Chat />} />
+              <Route path="/chat/:id" element={<Chat />} />
+              <Route path="/profile/edit" element={<EditProfile />} />
+              <Route path="/profile/:userId" element={<Profile />} />
+            </Route>
 
-        {/* Admin Routes */}
-        <Route element={<AdminRoute />}>
-          <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="/admin/users" element={<AdminUsers />} />
-          <Route path="/admin/skills" element={<AdminSkills />} />
+            {/* Admin-Only Routes */}
+            <Route element={<AdminRoute />}>
+              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin/users" element={<AdminUsers />} />
+              <Route path="/admin/skills" element={<AdminSkills />} />
+              <Route path="/admin/categories" element={<AdminCategories />} />
+            </Route>
+          </Route>
         </Route>
 
         {/* 404 Route */}
-        <Route path="/404" element={<NotFound />} />
+        <Route
+          path="/404"
+          element={
+            <>
+              <PublicHeader />
+              <NotFound />
+            </>
+          }
+        />
         <Route path="*" element={<Navigate to="/404" replace />} />
       </Routes>
     </ErrorBoundary>

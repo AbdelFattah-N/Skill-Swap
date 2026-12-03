@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { Search, X, Users, Shield, Star } from 'lucide-react';
 import axiosInstance from '../../api/axiosInstance';
 import { AdminLayout } from '../../components/admin/AdminLayout';
-import { Spinner, Button, Input, Toast } from '../../components/common';
+import { Button, Input, Select, Toast, ConfirmDialog, TableRowSkeleton } from '../../components/common';
+import './AdminUsers.css';
 
 export const AdminUsers = () => {
   const [users, setUsers] = useState([]);
@@ -10,8 +12,18 @@ export const AdminUsers = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState(''); // '' (all), 'true' (active), 'false' (inactive)
   const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState(null); // userId currently being acted on
+  const [actionLoading, setActionLoading] = useState(null);
   const [toast, setToast] = useState(null);
+
+  // ConfirmDialog state
+  const [confirmState, setConfirmState] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    confirmText: 'Confirm',
+    variant: 'danger',
+    onConfirm: () => {},
+  });
 
   const fetchUsers = async (page = 1) => {
     setLoading(true);
@@ -48,14 +60,8 @@ export const AdminUsers = () => {
     fetchUsers(1);
   };
 
-  const handleToggleStatus = async (user) => {
+  const executeToggleStatus = async (user) => {
     const action = user.isActive ? 'deactivate' : 'activate';
-    const confirmMessage = user.isActive
-      ? `Are you sure you want to deactivate ${user.name}'s account? They will not be able to log in.`
-      : `Reactivate ${user.name}'s account?`;
-
-    if (!window.confirm(confirmMessage)) return;
-
     setActionLoading(user._id);
     try {
       const res = await axiosInstance.patch(`/admin/users/${user._id}/${action}`);
@@ -76,14 +82,22 @@ export const AdminUsers = () => {
     }
   };
 
-  const handleRoleChange = async (user) => {
+  const handleToggleStatus = (user) => {
+    const isDeactivating = user.isActive;
+    setConfirmState({
+      isOpen: true,
+      title: isDeactivating ? 'Deactivate User Account' : 'Reactivate User Account',
+      message: isDeactivating
+        ? `Are you sure you want to deactivate ${user.name}'s account? They will immediately be barred from logging in.`
+        : `Reactivate ${user.name}'s account and restore their platform access?`,
+      confirmText: isDeactivating ? 'Deactivate Account' : 'Activate Account',
+      variant: isDeactivating ? 'danger' : 'primary',
+      onConfirm: () => executeToggleStatus(user),
+    });
+  };
+
+  const executeRoleChange = async (user) => {
     const newRole = user.role === 'admin' ? 'user' : 'admin';
-    const confirmMessage = newRole === 'admin'
-      ? `Promote ${user.name} to Administrator? They will have full access to this Admin portal.`
-      : `Demote ${user.name} to regular User role?`;
-
-    if (!window.confirm(confirmMessage)) return;
-
     setActionLoading(user._id);
     try {
       const res = await axiosInstance.patch(`/admin/users/${user._id}/role`, { role: newRole });
@@ -104,287 +118,274 @@ export const AdminUsers = () => {
     }
   };
 
+  const handleRoleChange = (user) => {
+    const isPromoting = user.role !== 'admin';
+    setConfirmState({
+      isOpen: true,
+      title: isPromoting ? 'Promote to Administrator' : 'Demote to Regular User',
+      message: isPromoting
+        ? `Grant administrator privileges to ${user.name}? They will have full access to manage users, skills, and platform metrics.`
+        : `Revoke administrator access for ${user.name} and return them to the standard User role?`,
+      confirmText: isPromoting ? 'Promote to Admin' : 'Demote to User',
+      variant: isPromoting ? 'primary' : 'danger',
+      onConfirm: () => executeRoleChange(user),
+    });
+  };
+
   return (
     <AdminLayout
       title="User Management"
       subtitle="Search, inspect, update status, and configure permissions for platform members"
     >
-      {/* Search & Filter Header */}
-      <div
-        style={{
-          backgroundColor: '#ffffff',
-          borderRadius: '12px',
-          padding: '20px 24px',
-          border: '1px solid #e2e8f0',
-          marginBottom: '20px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '16px',
-        }}
-      >
-        <form onSubmit={handleSearchSubmit} style={{ display: 'flex', gap: '10px', flex: '1', maxWidth: '480px' }}>
-          <Input
-            placeholder="Search by name or email..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{ marginBottom: 0 }}
-          />
-          <Button type="submit" variant="primary" style={{ padding: '0 18px', whiteSpace: 'nowrap' }}>
-            🔍 Search
-          </Button>
-          {search && (
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                setSearch('');
-                setTimeout(() => fetchUsers(1), 0);
-              }}
-            >
-              Clear
+      <div className="admin-users">
+        {/* Search & Filter Header */}
+        <div className="admin-users__filter-bar">
+          <form onSubmit={handleSearchSubmit} className="admin-users__search-form">
+            <div style={{ flex: 1 }}>
+              <Input
+                id="user-search"
+                placeholder="Search by name or email..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                leftIcon={<Search style={{ width: '1rem', height: '1rem' }} />}
+              />
+            </div>
+            <Button type="submit" variant="primary" style={{ height: '2.5rem', flexShrink: 0 }}>
+              Search
             </Button>
-          )}
-        </form>
+            {search && (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setSearch('');
+                  setTimeout(() => fetchUsers(1), 0);
+                }}
+                style={{ height: '2.5rem', flexShrink: 0 }}
+                title="Clear search"
+              >
+                <X style={{ width: '1rem', height: '1rem', marginRight: '0.25rem' }} />
+                Clear
+              </Button>
+            )}
+          </form>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <span style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 600 }}>Filter Status:</span>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            style={{
-              padding: '8px 12px',
-              borderRadius: '6px',
-              border: '1px solid #d1d5db',
-              fontSize: '0.9rem',
-              backgroundColor: '#ffffff',
-              color: '#1e293b',
-              cursor: 'pointer',
-            }}
-          >
-            <option value="">All Accounts</option>
-            <option value="true">Active Only</option>
-            <option value="false">Deactivated Only</option>
-          </select>
+          <div className="admin-users__status-filter-wrap">
+            <span className="admin-users__status-label">
+              Status:
+            </span>
+            <div className="admin-users__status-select">
+              <Select
+                id="status-filter"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <option value="">All Accounts</option>
+                <option value="true">Active Only</option>
+                <option value="false">Deactivated Only</option>
+              </Select>
+            </div>
+          </div>
         </div>
-      </div>
 
-      {/* Users Table */}
-      <div
-        style={{
-          backgroundColor: '#ffffff',
-          borderRadius: '12px',
-          border: '1px solid #e2e8f0',
-          overflow: 'hidden',
-          boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.05)',
-        }}
-      >
-        {loading ? (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: '60px' }}>
-            <Spinner size={36} />
-          </div>
-        ) : users.length === 0 ? (
-          <div style={{ padding: '48px 24px', textAlign: 'center', color: '#64748b' }}>
-            <div style={{ fontSize: '2rem', marginBottom: '8px' }}>👤</div>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#334155', margin: '0 0 4px 0' }}>
-              No users found
-            </h3>
-            <p style={{ margin: 0, fontSize: '0.85rem' }}>
-              Try adjusting your search query or status filter.
-            </p>
-          </div>
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.9rem' }}>
-              <thead>
-                <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontSize: '0.8rem', textTransform: 'uppercase' }}>
-                  <th style={{ padding: '14px 20px', fontWeight: 600 }}>User</th>
-                  <th style={{ padding: '14px 20px', fontWeight: 600 }}>Role</th>
-                  <th style={{ padding: '14px 20px', fontWeight: 600 }}>Status</th>
-                  <th style={{ padding: '14px 20px', fontWeight: 600 }}>Skills</th>
-                  <th style={{ padding: '14px 20px', fontWeight: 600 }}>Rating</th>
-                  <th style={{ padding: '14px 20px', fontWeight: 600, textAlign: 'right' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody style={{ divideY: '1px solid #e2e8f0' }}>
-                {users.map((u) => {
-                  const isBusy = actionLoading === u._id;
-                  const joinedDate = new Date(u.createdAt).toLocaleDateString(undefined, {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                  });
+        {/* Users Table */}
+        <div className="admin-users__table-card">
+          {loading ? (
+            <div style={{ padding: '1.5rem' }}>
+              <table className="admin-users__table">
+                <tbody>
+                  <TableRowSkeleton cols={6} />
+                  <TableRowSkeleton cols={6} />
+                  <TableRowSkeleton cols={6} />
+                  <TableRowSkeleton cols={6} />
+                  <TableRowSkeleton cols={6} />
+                </tbody>
+              </table>
+            </div>
+          ) : users.length === 0 ? (
+            <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--color-gray-500)' }}>
+              <Users style={{ width: '3rem', height: '3rem', color: 'var(--color-gray-300)', margin: '0 auto 0.75rem auto' }} />
+              <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--color-gray-900)', margin: '0 0 0.25rem 0' }}>
+                No users found
+              </h3>
+              <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--color-gray-500)' }}>
+                Try adjusting your search query or status filter.
+              </p>
+            </div>
+          ) : (
+            <div className="admin-users__table-scroll">
+              <table className="admin-users__table">
+                <thead className="admin-users__thead">
+                  <tr>
+                    <th className="admin-users__th admin-users__th-edge">User</th>
+                    <th className="admin-users__th">Role</th>
+                    <th className="admin-users__th">Status</th>
+                    <th className="admin-users__th">Skills</th>
+                    <th className="admin-users__th">Rating</th>
+                    <th className="admin-users__th admin-users__th-edge" style={{ textAlign: 'right' }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((u) => {
+                    const isBusy = actionLoading === u._id;
+                    const joinedDate = new Date(u.createdAt).toLocaleDateString(undefined, {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                    });
 
-                  return (
-                    <tr
-                      key={u._id}
-                      style={{
-                        borderBottom: '1px solid #f1f5f9',
-                        backgroundColor: !u.isActive ? '#fffbfa' : '#ffffff',
-                      }}
-                    >
-                      <td style={{ padding: '14px 20px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                          <div
-                            style={{
-                              width: '38px',
-                              height: '38px',
-                              borderRadius: '50%',
-                              backgroundColor: u.role === 'admin' ? '#ef4444' : '#3b82f6',
-                              color: '#ffffff',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontWeight: 700,
-                              fontSize: '1rem',
-                            }}
-                          >
-                            {u.name?.charAt(0).toUpperCase() || 'U'}
-                          </div>
-                          <div>
-                            <Link
-                              to={`/profile/${u._id}`}
-                              style={{ fontWeight: 600, color: '#0f172a', textDecoration: 'none' }}
+                    return (
+                      <tr
+                        key={u._id}
+                        className={`admin-users__tr ${!u.isActive ? 'admin-users__tr--deactivated' : ''}`}
+                      >
+                        <td className="admin-users__td admin-users__td-edge">
+                          <div className="admin-users__user-cell">
+                            <div
+                              className={`admin-users__avatar ${
+                                u.role === 'admin' ? 'admin-users__avatar--admin' : ''
+                              }`}
                             >
-                              {u.name}
-                            </Link>
-                            <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                              {u.email} • Joined {joinedDate}
+                              {u.name?.charAt(0).toUpperCase() || 'U'}
+                            </div>
+                            <div>
+                              <Link
+                                to={`/profile/${u._id}`}
+                                className="admin-users__user-name"
+                              >
+                                {u.name}
+                              </Link>
+                              <div className="admin-users__user-sub">
+                                {u.email} • Joined {joinedDate}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </td>
+                        </td>
 
-                      <td style={{ padding: '14px 20px' }}>
-                        <span
-                          style={{
-                            padding: '3px 8px',
-                            borderRadius: '4px',
-                            fontSize: '0.75rem',
-                            fontWeight: 700,
-                            textTransform: 'uppercase',
-                            backgroundColor: u.role === 'admin' ? '#fee2e2' : '#e0e7ff',
-                            color: u.role === 'admin' ? '#b91c1c' : '#3730a3',
-                          }}
-                        >
-                          {u.role}
-                        </span>
-                      </td>
-
-                      <td style={{ padding: '14px 20px' }}>
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                            fontSize: '0.85rem',
-                            fontWeight: 600,
-                            color: u.isActive ? '#16a34a' : '#dc2626',
-                          }}
-                        >
-                          ● {u.isActive ? 'Active' : 'Deactivated'}
-                        </span>
-                      </td>
-
-                      <td style={{ padding: '14px 20px', color: '#64748b', fontSize: '0.85rem' }}>
-                        <div>Teaches: <strong style={{ color: '#0f172a' }}>{u.skillsOffered?.length || 0}</strong></div>
-                        <div>Learns: <strong style={{ color: '#0f172a' }}>{u.skillsWanted?.length || 0}</strong></div>
-                      </td>
-
-                      <td style={{ padding: '14px 20px' }}>
-                        <div style={{ fontWeight: 600, color: '#f59e0b' }}>
-                          ★ {u.avgRating?.toFixed(1) || '0.0'}
-                        </div>
-                        <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                          {u.totalReviews || 0} reviews
-                        </div>
-                      </td>
-
-                      <td style={{ padding: '14px 20px', textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', gap: '8px', alignItems: 'center' }}>
-                          <Button
-                            variant="secondary"
-                            disabled={isBusy}
-                            onClick={() => handleRoleChange(u)}
-                            style={{
-                              fontSize: '0.8rem',
-                              padding: '5px 10px',
-                            }}
+                        <td className="admin-users__td">
+                          <span
+                            className={`admin-users__role-badge ${
+                              u.role === 'admin'
+                                ? 'admin-users__role-badge--admin'
+                                : 'admin-users__role-badge--user'
+                            }`}
                           >
-                            {u.role === 'admin' ? 'Demote to User' : 'Make Admin'}
-                          </Button>
+                            {u.role === 'admin' && <Shield style={{ width: '0.75rem', height: '0.75rem' }} />}
+                            {u.role}
+                          </span>
+                        </td>
 
-                          <Button
-                            variant={u.isActive ? 'danger' : 'primary'}
-                            disabled={isBusy}
-                            onClick={() => handleToggleStatus(u)}
-                            style={{
-                              fontSize: '0.8rem',
-                              padding: '5px 10px',
-                              backgroundColor: !u.isActive ? '#16a34a' : undefined,
-                            }}
+                        <td className="admin-users__td">
+                          <span
+                            className={`admin-users__status ${
+                              u.isActive ? 'admin-users__status--active' : 'admin-users__status--deactivated'
+                            }`}
                           >
-                            {u.isActive ? 'Deactivate' : 'Activate'}
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+                            ● {u.isActive ? 'Active' : 'Deactivated'}
+                          </span>
+                        </td>
 
-        {/* Pagination Bar */}
-        {pagination.totalPages > 1 && (
-          <div
-            style={{
-              padding: '16px 24px',
-              borderTop: '1px solid #e2e8f0',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              backgroundColor: '#f8fafc',
-            }}
-          >
-            <div style={{ fontSize: '0.85rem', color: '#64748b' }}>
-              Showing {users.length} of {pagination.total} registered users
-            </div>
+                        <td className="admin-users__td" style={{ fontSize: '0.75rem', color: 'var(--color-gray-500)' }}>
+                          <div>Teaches: <strong style={{ color: 'var(--color-gray-900)' }}>{u.skillsOffered?.length || 0}</strong></div>
+                          <div>Learns: <strong style={{ color: 'var(--color-gray-900)' }}>{u.skillsWanted?.length || 0}</strong></div>
+                        </td>
 
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <Button
-                variant="secondary"
-                disabled={pagination.page <= 1 || loading}
-                onClick={() => fetchUsers(pagination.page - 1)}
-                style={{ fontSize: '0.85rem', padding: '6px 12px' }}
-              >
-                Previous
-              </Button>
-              <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155', padding: '0 6px' }}>
-                Page {pagination.page} of {pagination.totalPages}
-              </span>
-              <Button
-                variant="secondary"
-                disabled={pagination.page >= pagination.totalPages || loading}
-                onClick={() => fetchUsers(pagination.page + 1)}
-                style={{ fontSize: '0.85rem', padding: '6px 12px' }}
-              >
-                Next
-              </Button>
+                        <td className="admin-users__td">
+                          <div style={{ fontWeight: 700, color: 'var(--color-warning-500)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.875rem' }}>
+                            <Star style={{ width: '0.875rem', height: '0.875rem', fill: 'var(--color-warning-500)' }} />
+                            {typeof u.avgRating === 'number' ? u.avgRating.toFixed(1) : (Number(u.avgRating) || 0).toFixed(1)}
+                          </div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--color-gray-400)' }}>
+                            {u.totalReviews || 0} reviews
+                          </div>
+                        </td>
+
+                        <td className="admin-users__td admin-users__td-edge admin-users__actions-cell">
+                          <div className="admin-users__actions-wrap">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              disabled={isBusy}
+                              onClick={() => handleRoleChange(u)}
+                              style={{ fontSize: '0.75rem', padding: '0.375rem 0.625rem' }}
+                            >
+                              {u.role === 'admin' ? 'Demote to User' : 'Make Admin'}
+                            </Button>
+
+                            <Button
+                              variant={u.isActive ? 'danger' : 'primary'}
+                              size="sm"
+                              disabled={isBusy}
+                              onClick={() => handleToggleStatus(u)}
+                              style={{
+                                fontSize: '0.75rem',
+                                padding: '0.375rem 0.625rem',
+                                ...(!u.isActive ? { backgroundColor: 'var(--color-success)', borderColor: 'var(--color-success)' } : {}),
+                              }}
+                            >
+                              {u.isActive ? 'Deactivate' : 'Activate'}
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          </div>
+          )}
+
+          {/* Pagination Bar */}
+          {pagination.totalPages > 1 && (
+            <div className="admin-users__pagination-bar">
+              <div style={{ fontSize: '0.75rem', color: 'var(--color-gray-500)' }}>
+                Showing {users.length} of {pagination.total} registered users
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={pagination.page <= 1 || loading}
+                  onClick={() => fetchUsers(pagination.page - 1)}
+                >
+                  Previous
+                </Button>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-gray-700)', padding: '0 0.5rem' }}>
+                  Page {pagination.page} of {pagination.totalPages}
+                </span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={pagination.page >= pagination.totalPages || loading}
+                  onClick={() => fetchUsers(pagination.page + 1)}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Confirmation Dialog */}
+        <ConfirmDialog
+          isOpen={confirmState.isOpen}
+          onClose={() => setConfirmState((prev) => ({ ...prev, isOpen: false }))}
+          onConfirm={confirmState.onConfirm}
+          title={confirmState.title}
+          message={confirmState.message}
+          confirmText={confirmState.confirmText}
+          variant={confirmState.variant}
+        />
+
+        {toast && (
+          <Toast
+            message={toast.message}
+            type={toast.type}
+            onClose={() => setToast(null)}
+          />
         )}
       </div>
-
-      {toast && (
-        <Toast
-          message={toast.message}
-          type={toast.type}
-          onClose={() => setToast(null)}
-        />
-      )}
     </AdminLayout>
   );
 };

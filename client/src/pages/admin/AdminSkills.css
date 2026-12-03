@@ -1,0 +1,260 @@
+/* AdminSkills Page Styles */
+.admin-skills {
+  width: 100%;
+}
+
+.admin-skills__action-bar {
+  background-color: var(--color-white);
+  border-radius: var(--radius-xl);
+  padding: 1rem;
+  border: 1px solid var(--color-gray-200);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .admin-skills__action-bar {
+    padding: 1.25rem;
+  }
+}
+
+.admin-skills__filters {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  flex: 1;
+  align-items: flex-end;
+}
+
+.admin-skills__search-input {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .admin-skills__search-input {
+    width: 16rem;
+  }
+}
+
+.admin-skills__cat-select {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .admin-skills__cat-select {
+    width: 14rem;
+  }
+}
+
+/* Table Card */
+.admin-skills__table-card {
+  background-color: var(--color-white);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-gray-200);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-skills__table-scroll {
+  overflow-x: auto;
+}
+
+.admin-skills__table {
+  width: 100%;
+  text-align: left;
+  font-size: 0.875rem;
+  border-collapse: collapse;
+}
+
+.admin-skills__thead {
+  background-color: var(--color-gray-50);
+  border-bottom: 1px solid var(--color-gray-200);
+  color: var(--color-gray-600);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.admin-skills__th {
+  padding: 0.875rem 1rem;
+  font-weight: 700;
+}
+
+@media (min-width: 640px) {
+  .admin-skills__th-edge {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+.admin-skills__tr {
+  transition: background-color var(--transition-fast);
+  border-bottom: 1px solid var(--color-gray-100);
+}
+
+.admin-skills__tr:hover {
+  background-color: rgba(249, 250, 251, 0.6);
+}
+
+.admin-skills__td {
+  padding: 0.875rem 1rem;
+}
+
+@media (min-width: 640px) {
+  .admin-skills__td-edge {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+.admin-skills__name-cell {
+  font-weight: 600;
+  color: var(--color-gray-900);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-skills__cat-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 600;
+  background-color: var(--color-primary-50);
+  color: var(--color-primary-700);
+  border: 1px solid var(--color-primary-200);
+}
+
+.admin-skills__desc-cell {
+  font-size: 0.75rem;
+  color: var(--color-gray-500);
+  max-width: 20rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-skills__usage-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.admin-skills__usage-badge--active {
+  background-color: var(--color-success-50);
+  color: var(--color-success-700);
+  border-color: var(--color-success-200);
+}
+
+.admin-skills__usage-badge--none {
+  background-color: var(--color-gray-50);
+  color: var(--color-gray-500);
+  border-color: var(--color-gray-200);
+}
+
+.admin-skills__actions-cell {
+  text-align: right;
+}
+
+.admin-skills__actions-wrap {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+
+/* Modal Form */
+.admin-skills__modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.admin-skills__modal-error {
+  background-color: var(--color-danger-50);
+  border: 1px solid var(--color-danger-200);
+  color: var(--color-danger-700);
+  padding: 0.75rem;
+  border-radius: var(--radius-lg);
+  font-size: 0.875rem;
+}
+
+.admin-skills__action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.admin-skills__category-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.375rem;
+}
+
+.admin-skills__category-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-gray-700);
+}
+
+.admin-skills__category-required {
+  color: var(--color-danger);
+}
+
+.admin-skills__new-cat-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.admin-skills__new-cat-link:hover {
+  text-decoration: underline;
+}
+
+.admin-skills__quick-cat {
+  margin-top: 0.625rem;
+  padding: 0.75rem;
+  background-color: var(--color-gray-50);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-lg);
+}
+
+.admin-skills__quick-cat-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.admin-skills__quick-cat-input {
+  flex: 1;
+}
+
+.admin-skills__quick-cat-error {
+  margin: 0.375rem 0 0 0;
+  font-size: 0.75rem;
+  color: var(--color-danger);
+}
+
+.admin-skills__modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-gray-100);
+}

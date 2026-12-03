@@ -1,0 +1,76 @@
+/* Skeleton Component Styles */
+.skeleton {
+  background-color: var(--color-gray-200);
+  border-radius: var(--radius-md);
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.skeleton--rounded-sm {
+  border-radius: var(--radius-sm);
+}
+
+.skeleton--rounded-md {
+  border-radius: var(--radius-md);
+}
+
+.skeleton--rounded-lg {
+  border-radius: var(--radius-lg);
+}
+
+.skeleton--rounded-xl {
+  border-radius: var(--radius-xl);
+}
+
+.skeleton--rounded-full {
+  border-radius: var(--radius-full);
+}
+
+/* Text Skeleton */
+.text-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+/* Card Skeleton */
+.card-skeleton {
+  background-color: var(--color-white);
+  border-radius: var(--radius-xl);
+  padding: 1.5rem;
+  border: 1px solid var(--color-gray-200);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.card-skeleton__header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.card-skeleton__header-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.card-skeleton__footer {
+  display: flex;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+}
+
+/* Table Row Skeleton */
+.table-row-skeleton {
+  border-bottom: 1px solid var(--color-gray-100);
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.table-row-skeleton__cell {
+  padding: 1rem 1.5rem;
+}

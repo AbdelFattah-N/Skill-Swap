@@ -36,7 +36,7 @@ const seedDemo = async () => {
     const carolPass = await bcrypt.hash('Admin@123456', salt);
 
     // 3. Clean up existing demo users and related docs
-    const demoEmails = ['alice@skillswap.dev', 'bob@skillswap.dev', 'admin@skillswap.dev', 'carol@skillswap.dev'];
+    const demoEmails = ['alice@skillswap.dev', 'bob@skillswap.dev', 'elena@skillswap.dev', 'admin@skillswap.dev', 'carol@skillswap.dev'];
     const existingUsers = await User.find({ email: { $in: demoEmails } });
     const existingUserIds = existingUsers.map((u) => u._id);
 
@@ -99,6 +99,26 @@ const seedDemo = async () => {
       ],
     });
     console.log('Created Demo User: Bob (bob@skillswap.dev / Bob@123456)');
+
+    // 5.b Create Elena (for browsing compatible matches and sending new exchange requests)
+    const elenaPass = await bcrypt.hash('Elena@123456', salt);
+    const elena = await User.create({
+      name: 'Elena Rostova',
+      email: 'elena@skillswap.dev',
+      passwordHash: elenaPass,
+      role: 'user',
+      bio: 'Spanish linguist and concert pianist looking to learn backend Python and acoustic guitar!',
+      location: 'Cairo',
+      availability: ['weekends'],
+      skillsOffered: [
+        { skill: spanishSkill._id, level: 'advanced' },
+      ],
+      skillsWanted: [
+        { skill: pythonSkill._id, level: 'beginner' },
+        ...(guitarSkill ? [{ skill: guitarSkill._id, level: 'beginner' }] : []),
+      ],
+    });
+    console.log('Created Demo User: Elena (elena@skillswap.dev / Elena@123456)');
 
     // 6. Create Carol (Admin)
     const carol = await User.create({
@@ -176,6 +196,17 @@ const seedDemo = async () => {
       notes: 'Spanish basics: Greetings, pronunciation, and everyday phrases.',
     });
     console.log('Created Upcoming Confirmed Session (Bob teaches Spanish to Alice).');
+
+    // 11. Create a review from Bob to Alice for the completed session
+    await Review.create({
+      reviewer: bob._id,
+      reviewee: alice._id,
+      session: completedSession._id,
+      rating: 5,
+      comment: 'Alice is a fantastic Python mentor! Very patient, clear explanations, and guided me through exercises step-by-step.',
+    });
+    await User.findByIdAndUpdate(alice._id, { avgRating: 5.0, totalReviews: 1 });
+    console.log('Created Review from Bob to Alice (5 Stars).');
 
     console.log('\n=========================================');
     console.log('🎉 DEMO DATA SEEDED SUCCESSFULLY!');

@@ -1,0 +1,6 @@
+/* Spinner Component Styles */
+.spinner {
+  display: inline-block;
+  animation: spin 1s linear infinite;
+  color: var(--color-primary);
+}

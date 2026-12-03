@@ -1,0 +1,256 @@
+/* MatchCard Component Styles */
+.match-card {
+  background-color: var(--color-white);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-gray-200);
+  box-shadow: var(--shadow-sm);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  transition: box-shadow var(--transition-fast);
+}
+
+.match-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.match-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.match-card__user {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.match-card__avatar {
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary);
+  color: var(--color-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.match-card__user-info {
+  min-width: 0;
+}
+
+.match-card__name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-gray-900);
+  line-height: 1.25;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.match-card__name:hover {
+  color: var(--color-primary);
+}
+
+.match-card__location {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  color: var(--color-gray-500);
+}
+
+.match-card__score-pill {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-full);
+  border: 1px solid transparent;
+}
+
+.match-card__score-pill--great {
+  background-color: var(--color-success-50);
+  color: var(--color-success-700);
+  border-color: var(--color-success-200);
+}
+
+.match-card__score-pill--good {
+  background-color: var(--color-warning-50);
+  color: var(--color-warning-700);
+  border-color: var(--color-warning-200);
+}
+
+.match-card__score-pill--potential {
+  background-color: var(--color-danger-50);
+  color: var(--color-danger-700);
+  border-color: var(--color-danger-200);
+}
+
+/* Progress Bar */
+.match-card__progress-container {
+  width: 100%;
+}
+
+.match-card__progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.375rem;
+}
+
+.match-card__progress-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-gray-500);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.match-card__progress-value {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-gray-900);
+}
+
+.match-card__progress-track {
+  width: 100%;
+  height: 0.5rem;
+  background-color: var(--color-gray-100);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.match-card__progress-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width 500ms ease;
+}
+
+.match-card__progress-fill--great {
+  background-color: #10b981;
+}
+
+.match-card__progress-fill--good {
+  background-color: #fbbf24;
+}
+
+.match-card__progress-fill--potential {
+  background-color: #f87171;
+}
+
+/* Match Reasons */
+.match-card__reasons {
+  background-color: var(--color-gray-50);
+  border-radius: var(--radius-lg);
+  padding: 0.75rem;
+  border: 1px solid var(--color-gray-100);
+}
+
+.match-card__reasons-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-gray-500);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 0.5rem 0;
+}
+
+.match-card__reasons-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.match-card__reasons-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--color-gray-700);
+}
+
+/* Skills Grid */
+.match-card__skills-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.match-card__skill-box {
+  border-radius: var(--radius-lg);
+  padding: 0.75rem;
+  border: 1px solid transparent;
+}
+
+.match-card__skill-box--teach {
+  background-color: var(--color-success-50);
+  border-color: var(--color-success-100);
+}
+
+.match-card__skill-box--learn {
+  background-color: var(--color-primary-50);
+  border-color: var(--color-primary-100);
+}
+
+.match-card__skill-box-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin: 0 0 0.5rem 0;
+}
+
+.match-card__skill-box--teach .match-card__skill-box-title {
+  color: var(--color-success-700);
+}
+
+.match-card__skill-box--learn .match-card__skill-box-title {
+  color: var(--color-primary-700);
+}
+
+.match-card__skill-box-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.match-card__skill-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.match-card__skill-name {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.match-card__skill-box--teach .match-card__skill-name {
+  color: var(--color-success-800);
+}
+
+.match-card__skill-box--learn .match-card__skill-name {
+  color: var(--color-primary-800);
+}
+
+.match-card__action {
+  width: 100%;
+}

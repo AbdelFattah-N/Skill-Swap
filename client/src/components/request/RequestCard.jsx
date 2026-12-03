@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { BookOpen, Target, CheckCircle2 } from 'lucide-react';
 import { Button } from '../common';
+import './RequestCard.css';
 
 export const RequestCard = ({ request, type, onActionSuccess }) => {
   const isReceived = type === 'received';
@@ -8,70 +10,58 @@ export const RequestCard = ({ request, type, onActionSuccess }) => {
 
   const getStatusBadge = (status) => {
     const badges = {
-      pending: { bg: '#fef3c7', text: '#92400e', label: 'Pending Response' },
-      accepted: { bg: '#dcfce7', text: '#166534', label: 'Accepted' },
-      declined: { bg: '#fee2e2', text: '#991b1b', label: 'Declined' },
-      cancelled: { bg: '#f3f4f6', text: '#4b5563', label: 'Cancelled' },
-      completed: { bg: '#e0e7ff', text: '#3730a3', label: 'Completed' },
+      pending: {
+        modifier: 'request-card__status-badge--pending',
+        label: 'Pending Response',
+      },
+      accepted: {
+        modifier: 'request-card__status-badge--accepted',
+        label: 'Accepted',
+      },
+      declined: {
+        modifier: 'request-card__status-badge--declined',
+        label: 'Declined',
+      },
+      cancelled: {
+        modifier: 'request-card__status-badge--cancelled',
+        label: 'Cancelled',
+      },
+      completed: {
+        modifier: 'request-card__status-badge--completed',
+        label: 'Completed',
+      },
     };
-    const b = badges[status] || { bg: '#f3f4f6', text: '#374151', label: status };
+    const b = badges[status] || {
+      modifier: '',
+      label: status,
+    };
 
     return (
-      <span
-        style={{
-          padding: '4px 10px',
-          borderRadius: '9999px',
-          fontSize: '0.75rem',
-          fontWeight: 700,
-          backgroundColor: b.bg,
-          color: b.text,
-          textTransform: 'uppercase',
-        }}
-      >
+      <span className={`request-card__status-badge ${b.modifier}`}>
         {b.label}
       </span>
     );
   };
 
   return (
-    <div
-      style={{
-        backgroundColor: '#ffffff',
-        borderRadius: '12px',
-        padding: '20px',
-        boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
-        border: '1px solid #e5e7eb',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '16px',
-      }}
-    >
+    <div className="request-card">
       {/* Top Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+      <div className="request-card__header">
+        <div className="request-card__user-row">
           <div
-            style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '50%',
-              backgroundColor: isReceived ? '#10b981' : '#2563eb',
-              color: '#ffffff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 700,
-              fontSize: '1.1rem',
-            }}
+            className={`request-card__avatar ${
+              isReceived ? 'request-card__avatar--received' : 'request-card__avatar--sent'
+            }`}
           >
             {otherUser?.name?.charAt(0).toUpperCase() || '?'}
           </div>
           <div>
-            <div style={{ fontSize: '0.75rem', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>
+            <div className="request-card__user-label">
               {isReceived ? 'Received from' : 'Sent to'}
             </div>
             <Link
               to={`/profile/${otherUser?._id}`}
-              style={{ fontWeight: 700, color: '#111827', textDecoration: 'none', fontSize: '1rem' }}
+              className="request-card__user-name"
             >
               {otherUser?.name || 'User'}
             </Link>
@@ -82,85 +72,86 @@ export const RequestCard = ({ request, type, onActionSuccess }) => {
       </div>
 
       {/* Skills Exchanged Summary */}
-      <div
-        style={{
-          backgroundColor: '#f9fafb',
-          borderRadius: '8px',
-          padding: '12px 14px',
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: '12px',
-        }}
-      >
+      <div className="request-card__summary">
         <div>
-          <span style={{ fontSize: '0.75rem', color: '#6b7280', fontWeight: 600 }}>
-            {isReceived ? `${otherUser?.name} Teaches:` : 'You Teach:'}
+          <span className="request-card__summary-label">
+            {isReceived ? `${otherUser?.name?.split(' ')[0] || 'Partner'} Teaches:` : 'You Teach:'}
           </span>
-          <div style={{ fontWeight: 600, color: '#166534', marginTop: '2px' }}>
-            🎓 {request.skillOffered?.name || 'Skill'}
+          <div className="request-card__summary-skill request-card__summary-skill--teach">
+            <BookOpen style={{ width: '1rem', height: '1rem', color: 'var(--color-success)', flexShrink: 0 }} />
+            <span>{request.skillOffered?.name || 'Skill'}</span>
           </div>
         </div>
 
         <div>
-          <span style={{ fontSize: '0.75rem', color: '#6b7280', fontWeight: 600 }}>
-            {isReceived ? 'In exchange for your:' : `From ${otherUser?.name}:`}
+          <span className="request-card__summary-label">
+            {isReceived ? 'In exchange for your:' : `From ${otherUser?.name?.split(' ')[0] || 'Partner'}:`}
           </span>
-          <div style={{ fontWeight: 600, color: '#1e40af', marginTop: '2px' }}>
-            🎯 {request.skillWanted?.name || 'Skill'}
+          <div className="request-card__summary-skill request-card__summary-skill--learn">
+            <Target style={{ width: '1rem', height: '1rem', color: 'var(--color-primary)', flexShrink: 0 }} />
+            <span>{request.skillWanted?.name || 'Skill'}</span>
           </div>
         </div>
       </div>
 
       {/* Message if present */}
       {request.message && (
-        <div style={{ fontSize: '0.85rem', color: '#4b5563', fontStyle: 'italic', backgroundColor: '#fdfdfd', borderLeft: '3px solid #cbd5e1', paddingLeft: '10px' }}>
+        <div className="request-card__message">
           "{request.message}"
         </div>
       )}
 
       {/* Action Buttons */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', alignItems: 'center', borderTop: '1px solid #f3f4f6', paddingTop: '12px' }}>
-        <span style={{ fontSize: '0.75rem', color: '#9ca3af', marginRight: 'auto' }}>
-          {new Date(request.createdAt).toLocaleDateString()}
+      <div className="request-card__footer">
+        <span className="request-card__date">
+          {new Date(request.createdAt).toLocaleDateString(undefined, {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+          })}
         </span>
 
-        {/* Receiver actions on pending */}
-        {isReceived && request.status === 'pending' && (
-          <>
-            <Button
-              variant="secondary"
-              onClick={() => onActionSuccess(request._id, 'decline')}
-              style={{ padding: '6px 14px', fontSize: '0.85rem' }}
-            >
-              Decline
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => onActionSuccess(request._id, 'accept')}
-              style={{ padding: '6px 14px', fontSize: '0.85rem', backgroundColor: '#16a34a' }}
-            >
-              Accept Swap
-            </Button>
-          </>
-        )}
+        <div className="request-card__actions">
+          {/* Receiver actions on pending */}
+          {isReceived && request.status === 'pending' && (
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => onActionSuccess(request._id, 'decline')}
+              >
+                Decline
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                style={{ backgroundColor: 'var(--color-success)', borderColor: 'var(--color-success)' }}
+                onClick={() => onActionSuccess(request._id, 'accept')}
+              >
+                Accept Swap
+              </Button>
+            </>
+          )}
 
-        {/* Sender actions on pending */}
-        {!isReceived && request.status === 'pending' && (
-          <Button
-            variant="danger"
-            onClick={() => onActionSuccess(request._id, 'cancel')}
-            style={{ padding: '6px 14px', fontSize: '0.85rem' }}
-          >
-            Cancel Request
-          </Button>
-        )}
+          {/* Sender actions on pending */}
+          {!isReceived && request.status === 'pending' && (
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => onActionSuccess(request._id, 'cancel')}
+            >
+              Cancel Request
+            </Button>
+          )}
 
-        {/* If accepted, ready for Chat & Sessions */}
-        {request.status === 'accepted' && (
-          <span style={{ fontSize: '0.85rem', color: '#16a34a', fontWeight: 600 }}>
-            ✓ Connection active! Chat & sessions unlocked.
-          </span>
-        )}
+          {/* If accepted, ready for Chat & Sessions */}
+          {request.status === 'accepted' && (
+            <span className="request-card__active-note">
+              <CheckCircle2 style={{ width: '1rem', height: '1rem', color: 'var(--color-success)' }} />
+              Connection active! Chat & sessions unlocked.
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );

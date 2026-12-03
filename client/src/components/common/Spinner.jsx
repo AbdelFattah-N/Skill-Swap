@@ -1,17 +1,13 @@
 import React from 'react';
+import { Loader2 } from 'lucide-react';
+import './Spinner.css';
 
-export const Spinner = ({ size = 24, color = '#2563eb' }) => {
+export const Spinner = ({ size = 24, className = '' }) => {
   return (
-    <div
-      style={{
-        width: size,
-        height: size,
-        border: `3px solid rgba(0, 0, 0, 0.1)`,
-        borderTopColor: color,
-        borderRadius: '50%',
-        animation: 'spin 0.8s linear infinite',
-        display: 'inline-block',
-      }}
+    <Loader2
+      style={{ width: size, height: size }}
+      className={`spinner ${className}`.trim()}
+      aria-hidden="true"
     />
   );
 };

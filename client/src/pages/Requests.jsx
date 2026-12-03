@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { Inbox, Send, Search } from 'lucide-react';
 import axiosInstance from '../api/axiosInstance';
 import { RequestCard } from '../components/request/RequestCard';
-import { Spinner, Toast, Button } from '../components/common';
-import { Link } from 'react-router-dom';
+import { Toast, Button, CardSkeleton, EmptyState } from '../components/common';
+import './Requests.css';
 
 export const Requests = () => {
   const [activeTab, setActiveTab] = useState('received'); // 'received' or 'sent'
@@ -51,63 +53,46 @@ export const Requests = () => {
   };
 
   return (
-    <div style={{ maxWidth: '860px', margin: '30px auto', padding: '0 20px' }}>
+    <div className="requests-page">
       {/* Title & Tabs */}
-      <div
-        style={{
-          backgroundColor: '#ffffff',
-          borderRadius: '12px',
-          padding: '24px',
-          boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
-          marginBottom: '24px',
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '20px' }}>
+      <div className="requests-page__header">
+        <div className="requests-page__title-row">
           <div>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: 700, margin: '0 0 6px 0', color: '#111827' }}>
+            <h1 className="requests-page__title">
               Exchange Requests
             </h1>
-            <p style={{ margin: 0, color: '#6b7280', fontSize: '0.95rem' }}>
+            <p className="requests-page__subtitle">
               Manage your incoming swap invitations and outgoing requests.
             </p>
           </div>
           <Link to="/matches" style={{ textDecoration: 'none' }}>
-            <Button variant="outline">Browse Matches</Button>
+            <Button variant="secondary" style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+              <Search style={{ width: '1rem', height: '1rem' }} />
+              Browse Matches
+            </Button>
           </Link>
         </div>
 
         {/* Tab Buttons */}
-        <div style={{ display: 'flex', borderBottom: '2px solid #e5e7eb' }}>
+        <div className="requests-page__tabs">
           <button
+            type="button"
             onClick={() => setActiveTab('received')}
-            style={{
-              padding: '10px 24px',
-              border: 'none',
-              backgroundColor: 'transparent',
-              fontSize: '1rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              color: activeTab === 'received' ? '#2563eb' : '#6b7280',
-              borderBottom: activeTab === 'received' ? '3px solid #2563eb' : 'none',
-              marginBottom: '-2px',
-            }}
+            className={`requests-page__tab-btn ${
+              activeTab === 'received' ? 'requests-page__tab-btn--active' : ''
+            }`}
           >
+            <Inbox style={{ width: '1rem', height: '1rem' }} />
             Received Invitations
           </button>
           <button
+            type="button"
             onClick={() => setActiveTab('sent')}
-            style={{
-              padding: '10px 24px',
-              border: 'none',
-              backgroundColor: 'transparent',
-              fontSize: '1rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              color: activeTab === 'sent' ? '#2563eb' : '#6b7280',
-              borderBottom: activeTab === 'sent' ? '3px solid #2563eb' : 'none',
-              marginBottom: '-2px',
-            }}
+            className={`requests-page__tab-btn ${
+              activeTab === 'sent' ? 'requests-page__tab-btn--active' : ''
+            }`}
           >
+            <Send style={{ width: '1rem', height: '1rem' }} />
             Sent Requests
           </button>
         </div>
@@ -115,36 +100,30 @@ export const Requests = () => {
 
       {/* List */}
       {loading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '200px' }}>
-          <Spinner size={36} />
+        <div className="requests-page__list">
+          <CardSkeleton />
+          <CardSkeleton />
         </div>
       ) : requests.length === 0 ? (
-        <div
-          style={{
-            backgroundColor: '#ffffff',
-            borderRadius: '12px',
-            padding: '48px 24px',
-            textAlign: 'center',
-            boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1)',
-          }}
-        >
-          <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>📬</div>
-          <h3 style={{ fontSize: '1.2rem', fontWeight: 600, color: '#1f2937', margin: '0 0 6px 0' }}>
-            {activeTab === 'received'
+        <EmptyState
+          icon={activeTab === 'received' ? Inbox : Send}
+          title={
+            activeTab === 'received'
               ? 'No incoming exchange invitations'
-              : 'You have not sent any exchange requests'}
-          </h3>
-          <p style={{ color: '#6b7280', fontSize: '0.9rem', marginBottom: '20px' }}>
-            {activeTab === 'received'
+              : 'You have not sent any exchange requests'
+          }
+          description={
+            activeTab === 'received'
               ? 'When other members find your skills matching their interests, their requests will appear here.'
-              : 'Check out compatible matches and send your first swap request!'}
-          </p>
-          <Link to="/matches" style={{ textDecoration: 'none' }}>
-            <Button variant="primary">Find Matches</Button>
-          </Link>
-        </div>
+              : 'Check out compatible matches and send your first swap request!'
+          }
+          action={{
+            label: 'Find Matches',
+            to: '/matches',
+          }}
+        />
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div className="requests-page__list">
           {requests.map((req) => (
             <RequestCard
               key={req._id}

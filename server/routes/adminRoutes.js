@@ -12,6 +12,12 @@ const {
   updateSkill,
   deleteSkill,
 } = require('../controllers/adminController');
+const {
+  getAdminCategories,
+  createCategory,
+  updateCategory,
+  deleteCategory,
+} = require('../controllers/categoryController');
 const { protect } = require('../middleware/authMiddleware');
 const authorize = require('../middleware/authorizeMiddleware');
 const validate = require('../middleware/validateMiddleware');
@@ -63,5 +69,45 @@ router.get('/skills', getAdminSkills);
 router.post('/skills', validate(skillValidation), createSkill);
 router.put('/skills/:id', updateSkill);
 router.delete('/skills/:id', deleteSkill);
+
+// Category Management (CRUD)
+const categoryCreateValidation = [
+  body('name')
+    .trim()
+    .notEmpty()
+    .withMessage('Category name is required')
+    .isLength({ min: 2, max: 40 })
+    .withMessage('Category name must be between 2 and 40 characters'),
+  body('description')
+    .optional()
+    .trim()
+    .isLength({ max: 500 })
+    .withMessage('Description cannot exceed 500 characters'),
+];
+
+const categoryUpdateValidation = [
+  param('id').isMongoId().withMessage('Invalid category ID'),
+  body('name')
+    .optional()
+    .trim()
+    .notEmpty()
+    .withMessage('Category name cannot be empty')
+    .isLength({ min: 2, max: 40 })
+    .withMessage('Category name must be between 2 and 40 characters'),
+  body('description')
+    .optional()
+    .trim()
+    .isLength({ max: 500 })
+    .withMessage('Description cannot exceed 500 characters'),
+];
+
+router.get('/categories', getAdminCategories);
+router.post('/categories', validate(categoryCreateValidation), createCategory);
+router.put('/categories/:id', validate(categoryUpdateValidation), updateCategory);
+router.delete(
+  '/categories/:id',
+  validate([param('id').isMongoId().withMessage('Invalid category ID')]),
+  deleteCategory
+);
 
 module.exports = router;
