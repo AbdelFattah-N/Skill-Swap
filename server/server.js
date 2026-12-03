@@ -112,9 +112,9 @@ app.use('/api/v1/admin', require('./routes/adminRoutes'));
 app.use(notFound);
 app.use(errorHandler);
 
-const PORT = env.PORT;
+const PORT = process.env.PORT || 5000;
 
-server.listen(PORT, () => {
+server.listen(PORT, '0.0.0.0' ,() => {
   console.log(`Server running in ${env.NODE_ENV} mode on port ${PORT}`);
 });
 
